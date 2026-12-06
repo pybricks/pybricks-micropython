@@ -112,6 +112,7 @@
 
 #define PBDRV_CONFIG_SOUND                          (1)
 #define PBDRV_CONFIG_SOUND_EV3                      (1)
+#define PBDRV_CONFIG_SOUND_STREAM                   (1)
 #define PBDRV_CONFIG_SOUND_DEFAULT_VOLUME           75
 
 #define PBDRV_CONFIG_UART                           (1)
