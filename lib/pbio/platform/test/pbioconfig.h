@@ -30,3 +30,4 @@
 #define PBIO_CONFIG_SERVO_PUP_MOVE_HUB      (1)
 #define PBIO_CONFIG_TACHO                   (1)
 #define PBIO_CONFIG_USB                     (0)
+#define PBIO_CONFIG_WAV                     (1)

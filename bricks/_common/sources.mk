@@ -255,6 +255,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	src/trajectory.c \
 	src/serial.c \
 	src/util.c \
+	src/wav.c \
 	sys/battery_temp.c \
 	sys/battery.c \
 	sys/command.c \

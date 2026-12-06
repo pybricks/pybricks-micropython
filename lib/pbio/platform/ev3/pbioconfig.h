@@ -36,5 +36,6 @@
 #define PBIO_CONFIG_SERVO_PUP_MOVE_HUB      (0)
 #define PBIO_CONFIG_TACHO                   (1)
 #define PBIO_CONFIG_USB                     (1)
+#define PBIO_CONFIG_WAV                     (1)
 
 #define PBIO_CONFIG_ENABLE_SYS              (1)
