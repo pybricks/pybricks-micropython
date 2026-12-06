@@ -226,6 +226,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	src/geometry.c \
 	src/image/image.c \
 	src/imu.c \
+	src/fat.c \
 	src/int_math.c \
 	src/integrator.c \
 	src/light/animation.c \
