@@ -97,6 +97,7 @@ extern struct testcase_t pbio_battery_tests[];
 extern struct testcase_t pbio_cobs_tests[];
 extern struct testcase_t pbio_color_tests[];
 extern struct testcase_t pbio_drivebase_tests[];
+extern struct testcase_t pbio_fat_tests[];
 extern struct testcase_t pbio_image_tests[];
 extern struct testcase_t pbio_light_animation_tests[];
 extern struct testcase_t pbio_color_light_tests[];
@@ -106,6 +107,7 @@ extern struct testcase_t pbio_port_lump_tests[];
 extern struct testcase_t pbio_servo_tests[];
 extern struct testcase_t pbio_trajectory_tests[];
 extern struct testcase_t pbio_util_tests[];
+extern struct testcase_t pbio_wav_tests[];
 extern struct testcase_t pbdrv_bluetooth_tests[];
 extern struct testcase_t pbsys_status_tests[];
 static struct testgroup_t test_groups[] = {
@@ -116,6 +118,7 @@ static struct testgroup_t test_groups[] = {
     { "src/cobs/", pbio_cobs_tests },
     { "src/color/", pbio_color_tests },
     { "src/drivebase/", pbio_drivebase_tests },
+    { "src/fat/", pbio_fat_tests },
     { "src/image/", pbio_image_tests },
     { "src/light/", pbio_light_animation_tests },
     { "src/light/", pbio_color_light_tests },
@@ -125,6 +128,7 @@ static struct testgroup_t test_groups[] = {
     { "src/servo/", pbio_servo_tests },
     { "src/trajectory/", pbio_trajectory_tests },
     { "src/util/", pbio_util_tests, },
+    { "src/wav/", pbio_wav_tests },
     { "sys/bluetooth/", pbdrv_bluetooth_tests, },
     { "sys/status/", pbsys_status_tests, },
     END_OF_GROUPS

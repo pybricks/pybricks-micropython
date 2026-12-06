@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+### Added
+- Added `Speaker.play_file()` and `Speaker.playing()` on EV3 to play WAV files
+  from a microSD card. Uncompressed 8-bit and 16-bit files, mono or stereo,
+  from 4 kHz to 48 kHz are supported.
+- Added `EV3Brick.sdcard` with `status()`, `files()` and `read_sector()` to
+  inspect a FAT16 or FAT32 formatted microSD card. The card is only read,
+  never written.
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b1...HEAD
 
 ## [4.2.0b1] - 2026-11-26

@@ -14,6 +14,10 @@
 
 #include <math.h>
 #include <pbdrv/sound.h>
+#include <pbio/sound_player.h>
+
+#include "py/mperrno.h"
+#include "py/runtime.h"
 
 #include "py/mphal.h"
 #include "py/obj.h"
@@ -328,10 +332,65 @@ static mp_obj_t pb_type_Speaker_play_notes(size_t n_args, const mp_obj_t *pos_ar
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_notes_obj, 1, pb_type_Speaker_play_notes);
 
+#if PBIO_CONFIG_SOUND_PLAYER
+
+static pbio_error_t pb_type_Speaker_play_file_iterate_once(pbio_os_state_t *state, mp_obj_t parent_obj) {
+    // The player runs by itself. We just need to await the end.
+    PBIO_OS_ASYNC_BEGIN(state);
+    PBIO_OS_AWAIT_WHILE(state, pbio_sound_player_is_playing());
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
+}
+
+static mp_obj_t pb_type_Speaker_play_file_close(mp_obj_t self_in) {
+    pbio_sound_player_stop();
+    return mp_const_none;
+}
+
+// pybricks.common.Speaker.play_file
+static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
+    PB_PARSE_ARGS_METHOD(n_args, pos_args, kw_args,
+        pb_type_Speaker_obj_t, self,
+        PB_ARG_REQUIRED(file),
+        PB_ARG_DEFAULT_TRUE(wait));
+
+    pbio_error_t err = pbio_sound_player_play_file(mp_obj_str_get_str(file_in), self->sample_attenuator);
+    if (err == PBIO_ERROR_INVALID_ARG) {
+        // There is no such file.
+        mp_raise_OSError(MP_ENOENT);
+    }
+    pb_assert(err);
+
+    if (!mp_obj_is_true(wait_in)) {
+        // Keeps playing in the background.
+        return mp_const_none;
+    }
+
+    pb_type_async_t config = {
+        .parent_obj = MP_OBJ_FROM_PTR(self),
+        .iter_once = pb_type_Speaker_play_file_iterate_once,
+        .close = pb_type_Speaker_play_file_close,
+    };
+    // New operation always wins; ongoing sound awaitable is cancelled.
+    return pb_type_async_wait_or_await(&config, &self->iter, true);
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_file_obj, 1, pb_type_Speaker_play_file);
+
+// pybricks.common.Speaker.playing
+static mp_obj_t pb_type_Speaker_playing(mp_obj_t self_in) {
+    return mp_obj_new_bool(pbio_sound_player_is_playing());
+}
+static MP_DEFINE_CONST_FUN_OBJ_1(pb_type_Speaker_playing_obj, pb_type_Speaker_playing);
+
+#endif // PBIO_CONFIG_SOUND_PLAYER
+
 static const mp_rom_map_elem_t pb_type_Speaker_locals_dict_table[] = {
     { MP_ROM_QSTR(MP_QSTR_volume), MP_ROM_PTR(&pb_type_Speaker_volume_obj) },
     { MP_ROM_QSTR(MP_QSTR_beep), MP_ROM_PTR(&pb_type_Speaker_beep_obj) },
     { MP_ROM_QSTR(MP_QSTR_play_notes), MP_ROM_PTR(&pb_type_Speaker_play_notes_obj) },
+    #if PBIO_CONFIG_SOUND_PLAYER
+    { MP_ROM_QSTR(MP_QSTR_play_file), MP_ROM_PTR(&pb_type_Speaker_play_file_obj) },
+    { MP_ROM_QSTR(MP_QSTR_playing), MP_ROM_PTR(&pb_type_Speaker_playing_obj) },
+    #endif
 };
 static MP_DEFINE_CONST_DICT(pb_type_Speaker_locals_dict, pb_type_Speaker_locals_dict_table);
 

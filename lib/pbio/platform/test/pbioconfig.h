@@ -3,6 +3,7 @@
 #define PBIO_CONFIG_DCMOTOR                 (1)
 #define PBIO_CONFIG_DCMOTOR_NUM_DEV         (6)
 #define PBIO_CONFIG_DRIVEBASE_SPIKE         (0)
+#define PBIO_CONFIG_FAT                     (1)
 #define PBIO_CONFIG_IMAGE                   (1)
 #define PBIO_CONFIG_IMU                     (0)
 #define PBIO_CONFIG_LIGHT                   (1)
@@ -29,3 +30,4 @@
 #define PBIO_CONFIG_SERVO_PUP_MOVE_HUB      (1)
 #define PBIO_CONFIG_TACHO                   (1)
 #define PBIO_CONFIG_USB                     (0)
+#define PBIO_CONFIG_WAV                     (1)

@@ -24,6 +24,7 @@ PYBRICKS_PYBRICKS_SRC_C = $(addprefix pybricks/,\
 	common/pb_type_logger.c \
 	common/pb_type_motor_model.c \
 	common/pb_type_motor.c \
+	common/pb_type_sdcard.c \
 	common/pb_type_speaker.c \
 	common/pb_type_system.c \
 	ev3devices/pb_module_ev3devices.c \
@@ -189,6 +190,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	drv/rproc/rproc_nxt.c \
 	drv/rproc/rproc_nxt_twi.c \
 	drv/rproc/rproc_virtual.c \
+	drv/sdcard/sdcard_ev3.c \
 	drv/sound/beep_sampled.c \
 	drv/sound/sound_ev3.c \
 	drv/sound/sound_nxt.c \
@@ -226,6 +228,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	src/geometry.c \
 	src/image/image.c \
 	src/imu.c \
+	src/fat.c \
 	src/int_math.c \
 	src/integrator.c \
 	src/light/animation.c \
@@ -253,7 +256,10 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	src/tacho.c \
 	src/trajectory.c \
 	src/serial.c \
+	src/sd_volume.c \
+	src/sound_player.c \
 	src/util.c \
+	src/wav.c \
 	sys/battery_temp.c \
 	sys/battery.c \
 	sys/command.c \

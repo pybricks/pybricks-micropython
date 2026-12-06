@@ -26,6 +26,7 @@
 #define PYBRICKS_PY_COMMON_LOGGER               (1)
 #define PYBRICKS_PY_COMMON_MOTOR_MODEL          (1)
 #define PYBRICKS_PY_COMMON_MOTORS               (1)
+#define PYBRICKS_PY_COMMON_SDCARD               (1)
 #define PYBRICKS_PY_COMMON_SPEAKER              (1)
 #define PYBRICKS_PY_COMMON_SYSTEM               (1)
 #define PYBRICKS_PY_COMMON_SYSTEM_UMM_INFO      (1)
