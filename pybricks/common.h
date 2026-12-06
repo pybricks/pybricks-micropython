@@ -121,6 +121,13 @@ pbio_servo_t *pb_type_motor_get_servo(mp_obj_t motor_in);
 
 #endif // PYBRICKS_PY_COMMON_MOTORS
 
+#if PYBRICKS_PY_COMMON_SDCARD
+
+// pybricks.common.SDCard()
+extern const mp_obj_type_t pb_type_SDCard;
+
+#endif // PYBRICKS_PY_COMMON_SDCARD
+
 #if PYBRICKS_PY_COMMON_SPEAKER
 
 extern const mp_obj_type_t pb_type_Speaker;
