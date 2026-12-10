@@ -32,9 +32,6 @@ static mp_obj_t pupdevices_ColorSensor_make_new(const mp_obj_type_t *type, size_
     // Create an instance of the LightArray class
     self->lights = common_LightArray_obj_make_new(&self->device_base, LEGO_DEVICE_MODE_PUP_COLOR_SENSOR__LIGHT, 3);
 
-    // Do one reading to make sure everything is working and to set default mode
-    pb_type_device_get_data_blocking(MP_OBJ_FROM_PTR(self), LEGO_DEVICE_MODE_PUP_COLOR_SENSOR__RGB_I);
-
     // Save default settings
     self->color_map = pb_color_map_init(self->device_base.port);
 

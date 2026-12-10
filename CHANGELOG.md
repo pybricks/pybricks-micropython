@@ -6,6 +6,9 @@
 
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b2...HEAD
 
+### Fixed
+- Fixed Powered Up Color Sensor briefly returning to color mode when initializing.
+
 ## [4.2.0b2] - 2026-11-27
 
 ### Fixed
