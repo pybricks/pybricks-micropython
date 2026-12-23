@@ -14,6 +14,7 @@
 
 ### Fixed
 - Fixed Powered Up Color Sensor briefly returning to color mode when initializing.
+- Fixed the clock sometimes jumping by one millisecond and back on EV3.
 - Fixed live NXT screen preview pixels.
 
 ## [4.2.0b2] - 2026-11-27
