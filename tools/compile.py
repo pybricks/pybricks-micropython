@@ -45,6 +45,7 @@ def compile_module(proj_dir, module_name, build_dir):
         return None
 
     mpy_path = build_dir / (module_name + ".mpy")
+
     if subprocess.run(
         [MPY_CROSS, "-o", mpy_path, "-s", str(source), proj_dir / source]
     ).returncode:
