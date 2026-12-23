@@ -44,10 +44,13 @@ def compile_module(proj_dir, module_name, build_dir):
     else:
         return None
 
-    mpy_path = build_dir / (module_name + ".mpy")
+    return compile_source(proj_dir, source, build_dir / (module_name + ".mpy"))
 
+
+def compile_source(proj_dir, source, mpy_path):
+    """Compiles an explicit source path relative to the project directory."""
     if subprocess.run(
-        [MPY_CROSS, "-o", mpy_path, "-s", str(source), proj_dir / source]
+        [MPY_CROSS, "-o", mpy_path, "-s", str(source), proj_dir / source], check=False
     ).returncode:
         sys.exit(1)
 
@@ -79,7 +82,9 @@ def compile_multi_file(path, build_dir):
     """
     proj_dir = path.parent
 
-    mpy, imports = compile_module(proj_dir, path.stem, build_dir)
+    mpy, imports = compile_source(
+        proj_dir, pathlib.Path(path.name), build_dir / "__main__.mpy"
+    )
     modules = {"__main__": mpy}
     builtins = set()
 
