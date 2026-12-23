@@ -44,13 +44,9 @@ def compile_module(proj_dir, module_name, build_dir):
     else:
         return None
 
-    return compile_source(proj_dir, source, build_dir / (module_name + ".mpy"))
-
-
-def compile_source(proj_dir, source, mpy_path):
-    """Compiles an explicit source path relative to the project directory."""
+    mpy_path = build_dir / (module_name + ".mpy")
     if subprocess.run(
-        [MPY_CROSS, "-o", mpy_path, "-s", str(source), proj_dir / source], check=False
+        [MPY_CROSS, "-o", mpy_path, "-s", str(source), proj_dir / source]
     ).returncode:
         sys.exit(1)
 
@@ -80,11 +76,12 @@ def compile_multi_file(path, build_dir):
     endian uint32, its zero terminated name, and its mpy data. The main script
     is included as ``__main__``.
     """
+    if "." in path.stem:
+        sys.exit(f"Entry-point filename must not contain dots: {path.name}")
+
     proj_dir = path.parent
 
-    mpy, imports = compile_source(
-        proj_dir, pathlib.Path(path.name), build_dir / "__main__.mpy"
-    )
+    mpy, imports = compile_module(proj_dir, path.stem, build_dir)
     modules = {"__main__": mpy}
     builtins = set()
 
