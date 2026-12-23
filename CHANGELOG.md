@@ -4,6 +4,9 @@
 
 ## [Unreleased]
 
+### Fixed
+- Fixed the clock sometimes jumping by one millisecond and back on EV3.
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b1...HEAD
 
 ## [4.2.0b1] - 2026-11-26
