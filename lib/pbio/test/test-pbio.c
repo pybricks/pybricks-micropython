@@ -108,6 +108,7 @@ extern struct testcase_t pbio_trajectory_tests[];
 extern struct testcase_t pbio_util_tests[];
 extern struct testcase_t pbio_audio_names_tests[];
 extern struct testcase_t pbio_extra_data_tests[];
+extern struct testcase_t pbio_sound_gain_tests[];
 extern struct testcase_t pbio_wav_tests[];
 extern struct testcase_t pbdrv_bluetooth_tests[];
 extern struct testcase_t pbsys_status_tests[];
@@ -131,6 +132,7 @@ static struct testgroup_t test_groups[] = {
     { "src/util/", pbio_util_tests, },
     { "src/audio_names/", pbio_audio_names_tests, },
     { "src/extra_data/", pbio_extra_data_tests, },
+    { "src/sound_gain/", pbio_sound_gain_tests, },
     { "src/wav/", pbio_wav_tests, },
     { "sys/bluetooth/", pbdrv_bluetooth_tests, },
     { "sys/status/", pbsys_status_tests, },
