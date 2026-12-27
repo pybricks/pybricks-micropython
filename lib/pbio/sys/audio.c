@@ -275,9 +275,12 @@ static pbio_error_t player_process_thread(pbio_os_state_t *state, void *context)
             continue;
         }
 
-        // Finished, or stopped by another sound or program start.
+        // Finished, or stopped by another sound or program start. Forget
+        // that output was started, so a later stop does not cut off a sound
+        // that something else started in the meantime.
         if (!pbdrv_sound_pcm_is_playing()) {
             player.active = false;
+            player.started = false;
             player_close();
         }
     }
@@ -337,10 +340,11 @@ pbio_error_t pbsys_audio_play(const char *name, uint16_t sample_attenuator) {
 }
 
 void pbsys_audio_stop(void) {
-    player.active = false;
-    if (player.started) {
+    // Only stop the speaker if our playback still owns it.
+    if (player.active && player.started) {
         pbdrv_sound_stop();
     }
+    player.active = false;
     player.started = false;
     player_close();
 }
