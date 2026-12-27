@@ -311,13 +311,20 @@ void pbsys_hmi_lcd_ui_draw(void) {
     pbio_image_t *display = pbdrv_display_get_image();
     pbio_image_fill(display, WHITE);
 
+    // Show one page of entries at a time.
+    uint8_t num_entries = pbsys_hmi_lcd_ui_get_tab_num_entries(ui->tab);
+    uint8_t first = pbsys_hmi_lcd_ui_page_start(ui->selection[ui->tab], PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE);
+    uint8_t num_pages = pbsys_hmi_lcd_ui_page_count(num_entries, PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE);
+
     // Black box for selection highlight.
-    pbio_image_fill_rect(display, 6, 41 + ui->selection[ui->tab] * 20, 166, 14, BLACK);
+    pbio_image_fill_rect(display, 6, 41 + (ui->selection[ui->tab] - first) * 20, 166, 14, BLACK);
 
     // Draw entries with dotted underlines, inverting color for selection.
-    for (uint32_t s = 0; s < pbsys_hmi_lcd_ui_get_tab_num_entries(ui->tab); s++) {
+    uint32_t end = (uint32_t)first + PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE;
+    for (uint32_t s = first; s < num_entries && s < end; s++) {
+        uint32_t row = s - first;
         for (uint32_t i = 0; i < 56; i++) {
-            pbio_image_draw_pixel(display, 6 + 3 * i, 56 + s * 20, BLACK);
+            pbio_image_draw_pixel(display, 6 + 3 * i, 56 + row * 20, BLACK);
         }
         // Program slots are numbered, other entries are indented by a space.
         char text[32];
@@ -327,8 +334,16 @@ void pbsys_hmi_lcd_ui_draw(void) {
             snprintf(text, sizeof(text), " %s", pbsys_hmi_lcd_ui_get_tab_entry_text(ui->tab, s));
         }
         uint8_t color = s == ui->selection[ui->tab] ? WHITE : BLACK;
-        pbio_image_draw_text(display, &pbio_font_liberationsans_regular_14, 8,  52 + s * 20, text, strlen(text), color);
-        pbio_image_fill_rect(display, 172, 41, 6, 20 * 4, WHITE);
+        pbio_image_draw_text(display, &pbio_font_liberationsans_regular_14, 8,  52 + row * 20, text, strlen(text), color);
+    }
+    // Clip long entry texts at the right edge of the box.
+    pbio_image_fill_rect(display, 172, 41, 6, 20 * PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE, WHITE);
+
+    // Page indicator below the last row, only if there is more than one page.
+    if (num_pages > 1) {
+        char page[8];
+        snprintf(page, sizeof(page), "%d/%d", first / PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE + 1, num_pages);
+        pbio_image_draw_text(display, &pbio_font_mono_8x5_8, 170 - 6 * strlen(page), 125, page, strlen(page), BLACK);
     }
 
     // Draw box around tab entries.

@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+- EV3 now has 8 program slots. The menu shows four entries per page and
+  pages through longer lists. Stored programs are reset once after updating.
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b1...HEAD
 
 ## [4.2.0b1] - 2026-11-26
