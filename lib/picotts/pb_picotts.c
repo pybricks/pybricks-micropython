@@ -27,18 +27,16 @@ static const struct {
 
 static pico_System sys;
 static bool sys_ready;
-static pico_Engine engines[PB_PICOTTS_LANG_NUM];
+static bool voice_ready[PB_PICOTTS_LANG_NUM];
 
-static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *engine) {
-    if (engines[lang]) {
-        *engine = engines[lang];
+// Pico allows only one engine per system. The lingware of every language
+// that has been used stays loaded; switching language replaces the engine.
+static pico_Engine engine;
+static pb_picotts_lang_t engine_lang;
+
+static int pb_picotts_load_voice(pb_picotts_lang_t lang) {
+    if (voice_ready[lang]) {
         return 0;
-    }
-    if (!sys_ready) {
-        if (pico_initialize(pb_picotts_mem, PB_PICOTTS_MEM_SIZE, &sys)) {
-            return PB_PICOTTS_ERR_INIT;
-        }
-        sys_ready = true;
     }
 
     pico_Resource ta, sg;
@@ -59,11 +57,35 @@ static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *engine) {
     pico_addResourceToVoiceDefinition(sys, voice, (const pico_Char *)name);
     pico_getResourceName(sys, sg, (char *)name);
     pico_addResourceToVoiceDefinition(sys, voice, (const pico_Char *)name);
-    if (pico_newEngine(sys, voice, &engines[lang])) {
-        engines[lang] = NULL;
+    voice_ready[lang] = true;
+    return 0;
+}
+
+static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *out) {
+    if (!sys_ready) {
+        if (pico_initialize(pb_picotts_mem, PB_PICOTTS_MEM_SIZE, &sys)) {
+            return PB_PICOTTS_ERR_INIT;
+        }
+        sys_ready = true;
+    }
+    if (engine && engine_lang == lang) {
+        *out = engine;
+        return 0;
+    }
+    int err = pb_picotts_load_voice(lang);
+    if (err) {
+        return err;
+    }
+    if (engine) {
+        pico_disposeEngine(sys, &engine);
+        engine = NULL;
+    }
+    if (pico_newEngine(sys, (const pico_Char *)languages[lang].voice, &engine)) {
+        engine = NULL;
         return PB_PICOTTS_ERR_ENGINE;
     }
-    *engine = engines[lang];
+    engine_lang = lang;
+    *out = engine;
     return 0;
 }
 
@@ -75,12 +97,12 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
         return PB_PICOTTS_ERR_ENGINE;
     }
 
-    pico_Engine engine;
-    int err = pb_picotts_get_engine(lang, &engine);
+    pico_Engine eng;
+    int err = pb_picotts_get_engine(lang, &eng);
     if (err) {
         return err;
     }
-    pico_resetEngine(engine, PICO_RESET_SOFT);
+    pico_resetEngine(eng, PICO_RESET_SOFT);
 
     const pico_Char *p = (const pico_Char *)text;
     // Include the terminating zero, which tells Pico the text is complete.
@@ -90,7 +112,7 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
     while (left > 0) {
         pico_Int16 done = 0;
         pico_Int16 chunk = left > 1000 ? 1000 : (pico_Int16)left;
-        pico_putTextUtf8(engine, p, chunk, &done);
+        pico_putTextUtf8(eng, p, chunk, &done);
         left -= done;
         p += done;
 
@@ -98,7 +120,7 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
         do {
             int16_t buf[256];
             pico_Int16 bytes = 0, type;
-            status = pico_getData(engine, buf, sizeof(buf), &bytes, &type);
+            status = pico_getData(eng, buf, sizeof(buf), &bytes, &type);
             uint32_t count = bytes / 2;
             if (n + count > max_samples) {
                 count = max_samples - n;
