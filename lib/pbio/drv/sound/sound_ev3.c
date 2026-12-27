@@ -57,9 +57,21 @@ void pbdrv_sound_stop() {
 // PCM playback works as a PWM DAC: EHRPWM0B runs at an ultrasonic carrier
 // that is an integer multiple of the sample rate. The event trigger raises an
 // interrupt every PCM_CARRIER_MULTIPLE periods, and the interrupt loads the
-// next sample as the duty cycle (shadowed, so it applies at the next period).
+// next sample as the duty cycle. CMPB is shadowed and loaded at counter
+// zero, so a new value always applies to a whole period.
+//
+// Silence is 50% duty, but the output rests at 0% when idle. To avoid a
+// click, playback ramps from 0% to 50% before the first sample and back to
+// 0% after the last one.
 
 #define PCM_BUF_SAMPLES (256)
+#define PCM_RAMP_STEPS (256)
+
+typedef enum {
+    PCM_PHASE_RAMP_IN,
+    PCM_PHASE_PLAY,
+    PCM_PHASE_RAMP_OUT,
+} pcm_phase_t;
 
 static struct {
     pbdrv_sound_pcm_refill_t refill;
@@ -69,6 +81,10 @@ static struct {
     volatile uint8_t current;
     volatile uint32_t pos;
     volatile bool playing;
+    pcm_phase_t phase;
+    uint32_t ramp_step;
+    int32_t last_duty;
+    int32_t ramp_from;
     uint32_t half_period;
     int32_t gain; // Q15 gain applied to samples, includes volume.
 } pcm;
@@ -87,29 +103,48 @@ static void pbdrv_sound_pcm_isr(void) {
         return;
     }
 
-    if (pcm.pos >= pcm.len[pcm.current]) {
-        // This buffer is done. Refill it for later and switch to the other.
-        uint8_t done = pcm.current;
-        pcm.current ^= 1;
-        pcm.pos = 0;
-        if (pcm.len[done]) {
-            pcm.len[done] = pcm.refill(pcm.context, pcm.buf[done], PCM_BUF_SAMPLES);
+    int32_t duty;
+
+    if (pcm.phase == PCM_PHASE_RAMP_IN) {
+        duty = 1 + (int32_t)(pcm.half_period - 1) * pcm.ramp_step / PCM_RAMP_STEPS;
+        if (++pcm.ramp_step > PCM_RAMP_STEPS) {
+            pcm.phase = PCM_PHASE_PLAY;
         }
-        if (pcm.len[pcm.current] == 0) {
-            // No more data: end playback.
+    } else if (pcm.phase == PCM_PHASE_RAMP_OUT) {
+        duty = 1 + (pcm.ramp_from - 1) * (int32_t)(PCM_RAMP_STEPS - pcm.ramp_step) / PCM_RAMP_STEPS;
+        if (++pcm.ramp_step > PCM_RAMP_STEPS) {
+            // Ramp done: end playback.
             pbdrv_sound_pcm_halt();
             pbdrv_sound_stop();
             return;
         }
+    } else {
+        if (pcm.pos >= pcm.len[pcm.current]) {
+            // This buffer is done. Refill it for later and switch to the other.
+            uint8_t done = pcm.current;
+            pcm.current ^= 1;
+            pcm.pos = 0;
+            if (pcm.len[done]) {
+                pcm.len[done] = pcm.refill(pcm.context, pcm.buf[done], PCM_BUF_SAMPLES);
+            }
+            if (pcm.len[pcm.current] == 0) {
+                // No more data: ramp down from the last level.
+                pcm.phase = PCM_PHASE_RAMP_OUT;
+                pcm.ramp_step = 0;
+                pcm.ramp_from = pcm.last_duty;
+                return;
+            }
+        }
+        int32_t sample = pcm.buf[pcm.current][pcm.pos++];
+        duty = (int32_t)pcm.half_period + ((sample * pcm.gain) >> 15);
     }
 
-    int32_t sample = pcm.buf[pcm.current][pcm.pos++];
-    int32_t duty = (int32_t)pcm.half_period + ((sample * pcm.gain) >> 15);
     if (duty < 1) {
         duty = 1;
     } else if (duty > (int32_t)(2 * pcm.half_period - 1)) {
         duty = 2 * pcm.half_period - 1;
     }
+    pcm.last_duty = duty;
     HWREGH(SOC_EHRPWM_0_REGS + EHRPWM_CMPB) = duty;
 }
 
@@ -131,6 +166,9 @@ pbio_error_t pbdrv_sound_pcm_start(uint32_t sample_rate, uint16_t sample_attenua
     pcm.len[1] = pcm.len[0] ? refill(context, pcm.buf[1], PCM_BUF_SAMPLES) : 0;
     pcm.current = 0;
     pcm.pos = 0;
+    pcm.phase = PCM_PHASE_RAMP_IN;
+    pcm.ramp_step = 0;
+    pcm.last_duty = 1;
     if (pcm.len[0] == 0) {
         return PBIO_SUCCESS;
     }
@@ -153,7 +191,11 @@ pbio_error_t pbdrv_sound_pcm_start(uint32_t sample_rate, uint16_t sample_attenua
         ~(EHRPWM_TBCTL_CLKDIV | EHRPWM_TBCTL_HSPCLKDIV)) |
         (EHRPWM_TBCTL_CLKDIV_DIVBY1 << EHRPWM_TBCTL_CLKDIV_SHIFT) |
         (EHRPWM_TBCTL_HSPCLKDIV_DIVBY1 << EHRPWM_TBCTL_HSPCLKDIV_SHIFT);
-    EHRPWMLoadCMPB(SOC_EHRPWM_0_REGS, pcm.half_period, true, 0, true);
+    // Load the starting duty right away, then switch CMPB to shadow mode
+    // so interrupt writes take effect at the next counter zero. Note that
+    // enableShadowWrite=true actually selects immediate mode in hardware.
+    EHRPWMLoadCMPB(SOC_EHRPWM_0_REGS, 1, true, EHRPWM_CMPCTL_LOADBMODE_TBCTRZERO, true);
+    EHRPWMLoadCMPB(SOC_EHRPWM_0_REGS, 1, false, EHRPWM_CMPCTL_LOADBMODE_TBCTRZERO, true);
     EHRPWMPWMOpPeriodSet(SOC_EHRPWM_0_REGS, period, EHRPWM_COUNT_UP, true);
 
     // Interrupt every `multiple` periods, at counter zero.

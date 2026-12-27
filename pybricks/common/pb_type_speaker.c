@@ -378,6 +378,7 @@ static mp_obj_t pb_type_Speaker_play_file_close(mp_obj_t self_in) {
     pb_type_Speaker_obj_t *self = MP_OBJ_TO_PTR(self_in);
     pbdrv_sound_stop();
     self->file_data = mp_const_none;
+    MP_STATE_VM(pb_type_Speaker_playing) = MP_OBJ_NULL;
     return mp_const_none;
 }
 
@@ -388,6 +389,11 @@ static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_arg
 
     // For now, the file is the content of a WAV file. File paths can be
     // supported here once there is a file system.
+    // Only immutable bytes, since the sound driver reads the data while
+    // the program continues to run.
+    if (!mp_obj_is_type(file_in, &mp_type_bytes)) {
+        mp_raise_TypeError(MP_ERROR_TEXT("expected bytes"));
+    }
     mp_buffer_info_t bufinfo;
     mp_get_buffer_raise(file_in, &bufinfo, MP_BUFFER_READ);
 
@@ -399,6 +405,9 @@ static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_arg
     // Stop anything that is playing before changing the shared state.
     pbdrv_sound_stop();
     self->file_data = file_in;
+    // The driver uses this object from interrupt context, so keep it alive
+    // even if the program drops all references to the speaker.
+    MP_STATE_VM(pb_type_Speaker_playing) = MP_OBJ_FROM_PTR(self);
     self->wav = wav;
     self->wav_pos = 0;
     pbio_wav_adpcm_init(&self->adpcm, &self->wav);
@@ -415,6 +424,8 @@ static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_arg
     return pb_type_async_wait_or_await(&config, &self->iter, true);
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_file_obj, 1, pb_type_Speaker_play_file);
+
+MP_REGISTER_ROOT_POINTER(mp_obj_t pb_type_Speaker_playing);
 
 #endif // PBDRV_CONFIG_SOUND_PCM
 
