@@ -14,6 +14,7 @@
 
 #include <math.h>
 #include <pbdrv/sound.h>
+#include <pbio/wav.h>
 
 #include "py/mphal.h"
 #include "py/obj.h"
@@ -41,6 +42,13 @@ typedef struct {
     // The number to multiply the sample amplitude by, to attenuate the amplitude based on the defined speaker volume.
     // The original sample amplitude must be in the -1..1 range.
     uint16_t sample_attenuator;
+    #if PBDRV_CONFIG_SOUND_PCM
+    // Sound file being played. Kept here so it is not garbage collected.
+    mp_obj_t file_data;
+    pbio_wav_info_t wav;
+    pbio_wav_adpcm_t adpcm;
+    uint32_t wav_pos;
+    #endif
 } pb_type_Speaker_obj_t;
 
 static mp_obj_t pb_type_Speaker_volume(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
@@ -71,6 +79,9 @@ static mp_obj_t pb_type_Speaker_make_new(const mp_obj_type_t *type, size_t n_arg
     self->sample_attenuator = INT16_MAX;
 
     self->iter = NULL;
+    #if PBDRV_CONFIG_SOUND_PCM
+    self->file_data = mp_const_none;
+    #endif
 
     return MP_OBJ_FROM_PTR(self);
 }
@@ -328,10 +339,92 @@ static mp_obj_t pb_type_Speaker_play_notes(size_t n_args, const mp_obj_t *pos_ar
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_notes_obj, 1, pb_type_Speaker_play_notes);
 
+#if PBDRV_CONFIG_SOUND_PCM
+
+// Provides samples to the sound driver. Runs in interrupt context.
+static uint32_t pb_type_Speaker_play_file_refill(void *context, int16_t *buf, uint32_t max_samples) {
+    pb_type_Speaker_obj_t *self = context;
+
+    if (self->wav.format == PBIO_WAV_FORMAT_IMA_ADPCM) {
+        return pbio_wav_adpcm_decode(&self->adpcm, buf, max_samples);
+    }
+
+    uint32_t n = self->wav.num_samples - self->wav_pos;
+    if (n > max_samples) {
+        n = max_samples;
+    }
+    if (self->wav.bits_per_sample == 8) {
+        const uint8_t *src = self->wav.samples + self->wav_pos;
+        for (uint32_t i = 0; i < n; i++) {
+            buf[i] = (int16_t)((src[i] - 128) << 8);
+        }
+    } else {
+        const uint8_t *src = self->wav.samples + self->wav_pos * 2;
+        for (uint32_t i = 0; i < n; i++) {
+            buf[i] = (int16_t)(src[2 * i] | (src[2 * i + 1] << 8));
+        }
+    }
+    self->wav_pos += n;
+    return n;
+}
+
+static pbio_error_t pb_type_Speaker_play_file_iterate_once(pbio_os_state_t *state, mp_obj_t parent_obj) {
+    PBIO_OS_ASYNC_BEGIN(state);
+    PBIO_OS_AWAIT_UNTIL(state, !pbdrv_sound_pcm_is_playing());
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
+}
+
+static mp_obj_t pb_type_Speaker_play_file_close(mp_obj_t self_in) {
+    pb_type_Speaker_obj_t *self = MP_OBJ_TO_PTR(self_in);
+    pbdrv_sound_stop();
+    self->file_data = mp_const_none;
+    return mp_const_none;
+}
+
+static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
+    PB_PARSE_ARGS_METHOD(n_args, pos_args, kw_args,
+        pb_type_Speaker_obj_t, self,
+        PB_ARG_REQUIRED(file));
+
+    // For now, the file is the content of a WAV file. File paths can be
+    // supported here once there is a file system.
+    mp_buffer_info_t bufinfo;
+    mp_get_buffer_raise(file_in, &bufinfo, MP_BUFFER_READ);
+
+    pbio_wav_info_t wav;
+    if (pbio_wav_parse(bufinfo.buf, bufinfo.len, &wav) != PBIO_SUCCESS) {
+        mp_raise_ValueError(MP_ERROR_TEXT("unsupported WAV format"));
+    }
+
+    // Stop anything that is playing before changing the shared state.
+    pbdrv_sound_stop();
+    self->file_data = file_in;
+    self->wav = wav;
+    self->wav_pos = 0;
+    pbio_wav_adpcm_init(&self->adpcm, &self->wav);
+
+    pb_assert(pbdrv_sound_pcm_start(wav.sample_rate, self->sample_attenuator,
+        pb_type_Speaker_play_file_refill, self));
+
+    pb_type_async_t config = {
+        .parent_obj = MP_OBJ_FROM_PTR(self),
+        .iter_once = pb_type_Speaker_play_file_iterate_once,
+        .close = pb_type_Speaker_play_file_close,
+    };
+    // New operation always wins; ongoing sound awaitable is cancelled.
+    return pb_type_async_wait_or_await(&config, &self->iter, true);
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_file_obj, 1, pb_type_Speaker_play_file);
+
+#endif // PBDRV_CONFIG_SOUND_PCM
+
 static const mp_rom_map_elem_t pb_type_Speaker_locals_dict_table[] = {
     { MP_ROM_QSTR(MP_QSTR_volume), MP_ROM_PTR(&pb_type_Speaker_volume_obj) },
     { MP_ROM_QSTR(MP_QSTR_beep), MP_ROM_PTR(&pb_type_Speaker_beep_obj) },
     { MP_ROM_QSTR(MP_QSTR_play_notes), MP_ROM_PTR(&pb_type_Speaker_play_notes_obj) },
+    #if PBDRV_CONFIG_SOUND_PCM
+    { MP_ROM_QSTR(MP_QSTR_play_file), MP_ROM_PTR(&pb_type_Speaker_play_file_obj) },
+    #endif
 };
 static MP_DEFINE_CONST_DICT(pb_type_Speaker_locals_dict, pb_type_Speaker_locals_dict_table);
 
