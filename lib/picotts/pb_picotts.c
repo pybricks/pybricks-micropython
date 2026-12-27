@@ -109,7 +109,7 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
     int32_t left = strlen(text) + 1;
     uint32_t n = 0;
 
-    while (left > 0) {
+    while (left > 0 && n < max_samples) {
         pico_Int16 done = 0;
         pico_Int16 chunk = left > 1000 ? 1000 : (pico_Int16)left;
         pico_putTextUtf8(eng, p, chunk, &done);
@@ -130,7 +130,13 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
             if (poll) {
                 poll();
             }
-        } while (status == PICO_STEP_BUSY);
+        } while (status == PICO_STEP_BUSY && n < max_samples);
+    }
+
+    // If the buffer filled up before the text ended, stop synthesizing the
+    // rest instead of computing speech that will not be played.
+    if (n >= max_samples) {
+        pico_resetEngine(eng, PICO_RESET_SOFT);
     }
 
     *num_samples = n;
