@@ -23,7 +23,7 @@
 #include "ff.h"
 #include "diskio.h"
 
-#include "audio.h"
+#include <pbsys/audio.h>
 
 // -----------------------------------------------------------------------------
 // FatFs disk glue (read-only, one drive: the SD card)

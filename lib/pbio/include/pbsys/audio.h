@@ -3,8 +3,8 @@
 
 // Audio files on the SD card: file list and streaming player.
 
-#ifndef _PBSYS_SYS_AUDIO_H_
-#define _PBSYS_SYS_AUDIO_H_
+#ifndef _PBSYS_AUDIO_H_
+#define _PBSYS_AUDIO_H_
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -51,4 +51,4 @@ static inline void pbsys_audio_init(void) {
 
 #endif // PBSYS_CONFIG_AUDIO
 
-#endif // _PBSYS_SYS_AUDIO_H_
+#endif // _PBSYS_AUDIO_H_

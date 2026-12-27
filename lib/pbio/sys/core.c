@@ -17,7 +17,7 @@
 #include <pbsys/host.h>
 #include <pbsys/status.h>
 
-#include "audio.h"
+#include <pbsys/audio.h>
 #include "light.h"
 #include "storage.h"
 #include "program_stop.h"

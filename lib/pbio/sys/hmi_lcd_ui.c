@@ -28,7 +28,7 @@
 #include <pbio/util.h>
 
 #include "hmi_lcd_ui.h"
-#include "audio.h"
+#include <pbsys/audio.h>
 #include <pbio/audio_names.h>
 #include "pbio_image_media.h"
 #include "storage.h"

@@ -15,7 +15,9 @@
 #include <math.h>
 #include <pbdrv/sound.h>
 #include <pbio/wav.h>
+#include <pbsys/audio.h>
 
+#include "py/mperrno.h"
 #include "py/mphal.h"
 #include "py/obj.h"
 
@@ -382,17 +384,59 @@ static mp_obj_t pb_type_Speaker_play_file_close(mp_obj_t self_in) {
     return mp_const_none;
 }
 
+#if PBSYS_CONFIG_AUDIO
+
+static pbio_error_t pb_type_Speaker_play_sd_iterate_once(pbio_os_state_t *state, mp_obj_t parent_obj) {
+    PBIO_OS_ASYNC_BEGIN(state);
+    PBIO_OS_AWAIT_UNTIL(state, !pbsys_audio_is_playing());
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
+}
+
+static mp_obj_t pb_type_Speaker_play_sd_close(mp_obj_t self_in) {
+    pbsys_audio_stop();
+    return mp_const_none;
+}
+
+// Plays a WAV file from the SD card.
+static mp_obj_t pb_type_Speaker_play_sd_file(pb_type_Speaker_obj_t *self, mp_obj_t name_in) {
+    pbdrv_sound_stop();
+    switch (pbsys_audio_play(mp_obj_str_get_str(name_in), self->sample_attenuator)) {
+        case PBIO_SUCCESS:
+            break;
+        case PBIO_ERROR_NO_DEV:
+            mp_raise_OSError(MP_ENODEV);
+        case PBIO_ERROR_INVALID_OP:
+            mp_raise_OSError(MP_ENOENT);
+        default:
+            mp_raise_ValueError(MP_ERROR_TEXT("unsupported WAV format"));
+    }
+
+    pb_type_async_t config = {
+        .parent_obj = MP_OBJ_FROM_PTR(self),
+        .iter_once = pb_type_Speaker_play_sd_iterate_once,
+        .close = pb_type_Speaker_play_sd_close,
+    };
+    return pb_type_async_wait_or_await(&config, &self->iter, true);
+}
+
+#endif // PBSYS_CONFIG_AUDIO
+
 static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
     PB_PARSE_ARGS_METHOD(n_args, pos_args, kw_args,
         pb_type_Speaker_obj_t, self,
         PB_ARG_REQUIRED(file));
 
-    // For now, the file is the content of a WAV file. File paths can be
-    // supported here once there is a file system.
-    // Only immutable bytes, since the sound driver reads the data while
-    // the program continues to run.
+    #if PBSYS_CONFIG_AUDIO
+    // A file name: play from the SD card.
+    if (mp_obj_is_str(file_in)) {
+        return pb_type_Speaker_play_sd_file(self, file_in);
+    }
+    #endif
+
+    // Otherwise the content of a WAV file. Only immutable bytes, since the
+    // sound driver reads the data while the program continues to run.
     if (!mp_obj_is_type(file_in, &mp_type_bytes)) {
-        mp_raise_TypeError(MP_ERROR_TEXT("expected bytes"));
+        mp_raise_TypeError(MP_ERROR_TEXT("expected bytes or file name"));
     }
     mp_buffer_info_t bufinfo;
     mp_get_buffer_raise(file_in, &bufinfo, MP_BUFFER_READ);
