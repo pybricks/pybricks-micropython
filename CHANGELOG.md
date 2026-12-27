@@ -9,6 +9,14 @@
   memory for running programs). The menu shows four entries per page and
   pages through longer lists. Stored programs are reset once after updating.
 
+### Added
+- Added `speaker.play_file()` on EV3 to play mono WAV data (8/16-bit PCM or
+  IMA-ADPCM, 8 to 22.05 kHz) ([support#2155]).
+- Added `tools/wav2py.py` to convert WAV files into a Python module for use
+  with `speaker.play_file()`.
+
+[support#2155]: https://github.com/pybricks/support/issues/2155
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b1...HEAD
 
 ## [4.2.0b1] - 2026-11-26
