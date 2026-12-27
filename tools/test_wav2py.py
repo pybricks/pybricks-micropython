@@ -219,3 +219,18 @@ def test_max_is_louder_than_loud(tmp_path):
     loud = overall_rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--loud"))
     maximum = overall_rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--max"))
     assert maximum >= 1.3 * loud
+
+
+def test_wav_out_writes_files(tmp_path):
+    # --wav-out writes prepared WAV files (for an SD card) instead of a module.
+    a = tmp_path / "lachen.wav"
+    b = tmp_path / "bruellen.wav"
+    make_input(a, seconds=0.2)
+    make_input(b, seconds=0.2)
+    out = tmp_path / "karte"
+    subprocess.run([sys.executable, str(TOOL), str(a), str(b), "--wav-out", str(out)], check=True)
+    files = sorted(p.name for p in out.iterdir())
+    assert files == ["bruellen.wav", "lachen.wav"]
+    fmt, data = parse_fmt((out / "lachen.wav").read_bytes())
+    tag, channels, rate, _, _, bits = fmt
+    assert (tag, channels, rate, bits) == (0x11, 1, 11025, 4)
