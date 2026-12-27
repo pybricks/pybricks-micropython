@@ -106,6 +106,7 @@ extern struct testcase_t pbio_port_lump_tests[];
 extern struct testcase_t pbio_servo_tests[];
 extern struct testcase_t pbio_trajectory_tests[];
 extern struct testcase_t pbio_util_tests[];
+extern struct testcase_t pbio_wav_tests[];
 extern struct testcase_t pbdrv_bluetooth_tests[];
 extern struct testcase_t pbsys_status_tests[];
 extern struct testcase_t pbsys_hmi_paging_tests[];
@@ -126,6 +127,7 @@ static struct testgroup_t test_groups[] = {
     { "src/servo/", pbio_servo_tests },
     { "src/trajectory/", pbio_trajectory_tests },
     { "src/util/", pbio_util_tests, },
+    { "src/wav/", pbio_wav_tests, },
     { "sys/bluetooth/", pbdrv_bluetooth_tests, },
     { "sys/status/", pbsys_status_tests, },
     { "sys/hmi_paging/", pbsys_hmi_paging_tests, },
