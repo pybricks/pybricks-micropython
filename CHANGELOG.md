@@ -13,7 +13,10 @@
 - Added `speaker.play_file()` on EV3 to play mono WAV data (8/16-bit PCM or
   IMA-ADPCM, 8 to 22.05 kHz) ([support#2155]).
 - Added `tools/wav2py.py` to convert WAV files into a Python module for use
-  with `speaker.play_file()`.
+  with `speaker.play_file()`, or into prepared WAV files for an SD card.
+- Added SD card support on EV3 (read-only, FAT16/FAT32): a new audio tab in the
+  menu lists and plays WAV files from the card, and `speaker.play_file()`
+  accepts a file name on the card.
 
 [support#2155]: https://github.com/pybricks/support/issues/2155
 
