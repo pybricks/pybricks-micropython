@@ -740,6 +740,22 @@ ifeq ($(PB_LIB_UMM_MALLOC),1)
 OBJ += $(addprefix $(BUILD)/, $(SRC_UMM_MALLOC:.c=.o))
 endif
 
+ifeq ($(PB_LIB_PICOTTS),1)
+PICOTTS_SRC_C = $(patsubst $(PBTOP)/%,%,$(wildcard $(PBTOP)/lib/picotts/*.c))
+OBJ += $(addprefix $(BUILD)/, $(PICOTTS_SRC_C:.c=.o))
+# Third-party code: own C standard, no warnings, no LTO (avoids link-time
+# warnings in Pico being treated as errors).
+$(BUILD)/lib/picotts/%.o: CFLAGS += -I$(PBTOP)/lib/picotts/compat -std=gnu99 -w -Wno-error -fno-lto
+CFLAGS += -DPB_LIB_PICOTTS=1 -I$(PBTOP)/lib/picotts
+# Speech data stored after the firmware. The order must match picopal_ev3.c.
+EV3_EXTRA_FILES = $(addprefix $(PBTOP)/lib/picotts/lang/,\
+	de-DE_ta.bin \
+	de-DE_gl0_sg.bin \
+	en-GB_ta.bin \
+	en-GB_kh0_sg.bin \
+	)
+endif
+
 ifeq ($(PB_LIB_FATFS),1)
 FATFS_SRC_C = lib/fatfs/ff.c lib/fatfs/ffunicode.c
 OBJ += $(addprefix $(BUILD)/, $(FATFS_SRC_C:.c=.o))

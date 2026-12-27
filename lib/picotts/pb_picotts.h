@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 The Pybricks Authors
+
+// Small wrapper around Pico TTS for Pybricks.
+
+#ifndef PB_PICOTTS_H
+#define PB_PICOTTS_H
+
+#include <stdint.h>
+
+#define PB_PICOTTS_SAMPLE_RATE (16000)
+
+#define PB_PICOTTS_ERR_NO_DATA (-1)
+#define PB_PICOTTS_ERR_ENGINE (-2)
+
+typedef enum {
+    PB_PICOTTS_LANG_DE = 0,
+    PB_PICOTTS_LANG_EN = 1,
+    PB_PICOTTS_LANG_NUM,
+} pb_picotts_lang_t;
+
+/**
+ * Synthesizes speech for @p text (UTF-8, may contain Pico markup) into @p out
+ * as 16 kHz signed 16-bit samples. Stops when @p out is full.
+ *
+ * @param poll  Called regularly during synthesis to keep the system alive.
+ * @return      0, ::PB_PICOTTS_ERR_NO_DATA or ::PB_PICOTTS_ERR_ENGINE.
+ */
+int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out,
+    uint32_t max_samples, uint32_t *num_samples, void (*poll)(void));
+
+#endif // PB_PICOTTS_H
