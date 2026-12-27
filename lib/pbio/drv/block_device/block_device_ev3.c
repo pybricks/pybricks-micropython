@@ -38,6 +38,7 @@
 #include "block_device_ev3.h"
 
 #include <pbdrv/block_device.h>
+#include <pbio/extra_data.h>
 #include <pbdrv/cache.h>
 #include <pbdrv/clock.h>
 #include <pbdrv/compiler.h>
@@ -610,6 +611,48 @@ static pbio_error_t pbdrv_block_device_read(pbio_os_state_t *state, uint32_t off
     PBIO_OS_ASYNC_END(PBIO_SUCCESS);
 }
 
+#if PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA
+/**
+ * Reads from an absolute flash address. Only used during boot, before the
+ * ADC loop starts using the SPI bus.
+ */
+static pbio_error_t pbdrv_block_device_read_abs(pbio_os_state_t *state, uint32_t address, uint8_t *buffer, uint32_t size) {
+
+    static uint32_t size_done;
+    static uint32_t size_now;
+    pbio_error_t err;
+
+    PBIO_OS_ASYNC_BEGIN(state);
+
+    for (size_done = 0; size_done < size; size_done += size_now) {
+        size_now = pbio_int_math_min(size - size_done, FLASH_SIZE_READ);
+        set_address_be(&read_address[1], address + size_done);
+        err = spi_begin_for_flash(read_address, sizeof(read_address), 0, buffer + size_done, size_now);
+        if (err != PBIO_SUCCESS) {
+            return err;
+        }
+        PBIO_OS_AWAIT_WHILE(state, spi_dev.status & SPI_STATUS_WAIT_ANY);
+    }
+
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
+}
+
+// Extra data stored in flash after the firmware (see make_bootable_image.py),
+// loaded into RAM at boot.
+#define EXTRA_HEADER_READ (64)
+static uint8_t extra_buf[PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_MAX_SIZE] __attribute__((aligned(4)));
+static pbio_extra_data_t extra;
+
+bool pbdrv_block_device_get_extra(uint32_t index, const uint8_t **data, uint32_t *size) {
+    if (index >= extra.count) {
+        return false;
+    }
+    *data = extra_buf + extra.offset[index];
+    *size = extra.size[index];
+    return true;
+}
+#endif // PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA
+
 /**
  * Poll the status register waiting for writes to complete.
  */
@@ -922,6 +965,23 @@ pbio_error_t ev3_spi_process_thread(pbio_os_state_t *state, void *context) {
     // failure, it can reset the user data to factory defaults, and save it
     // properly on shutdown.
     pbdrv_block_device_load_err = err;
+
+    #if PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA
+    // Load extra data (e.g. speech data) into RAM while the SPI bus is free.
+    extra.count = 0;
+    PBIO_OS_AWAIT(state, &sub, err = pbdrv_block_device_read_abs(&sub,
+        PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_ADDRESS, extra_buf, EXTRA_HEADER_READ));
+    if (err == PBIO_SUCCESS &&
+        pbio_extra_data_parse(extra_buf, sizeof(extra_buf), &extra) == PBIO_SUCCESS &&
+        extra.total > EXTRA_HEADER_READ) {
+        PBIO_OS_AWAIT(state, &sub, err = pbdrv_block_device_read_abs(&sub,
+            PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_ADDRESS + EXTRA_HEADER_READ,
+            extra_buf + EXTRA_HEADER_READ, extra.total - EXTRA_HEADER_READ));
+        if (err != PBIO_SUCCESS) {
+            extra.count = 0;
+        }
+    }
+    #endif
 
     // Read one set of ADC samples before continuing boot.
     // This ensures that e.g. the low-battery warning doesn't falsely trigger.

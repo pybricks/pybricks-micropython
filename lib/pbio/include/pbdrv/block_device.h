@@ -9,6 +9,7 @@
 #ifndef _PBDRV_BLOCK_DEVICE_H_
 #define _PBDRV_BLOCK_DEVICE_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 
 #include "../sys/storage_data.h"
@@ -70,6 +71,19 @@ static inline uint32_t pbdrv_block_device_get_writable_size(void) {
     return 0;
 }
 
+#endif
+
+#if PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA
+/**
+ * Gets extra data that was stored in flash after the firmware and loaded
+ * into RAM at boot.
+ *
+ * @param [in]  index   Blob index, in the order given to make_bootable_image.py.
+ * @param [out] data    Start of the blob.
+ * @param [out] size    Size of the blob.
+ * @return              False if there is no such blob.
+ */
+bool pbdrv_block_device_get_extra(uint32_t index, const uint8_t **data, uint32_t *size);
 #endif
 
 #endif // _PBDRV_BLOCK_DEVICE_H_

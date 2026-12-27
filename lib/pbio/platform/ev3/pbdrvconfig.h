@@ -34,6 +34,10 @@
 #define PBDRV_CONFIG_BLOCK_DEVICE_EV3_SIZE          (4 * 1024 * 1024)
 #define PBDRV_CONFIG_BLOCK_DEVICE_EV3_SIZE_USER     (512)
 #define PBDRV_CONFIG_BLOCK_DEVICE_EV3_START_ADDRESS (10 * 1024 * 1024)
+// Extra data (e.g. speech data) right after the 1 MiB that u-boot loads.
+#define PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA         (1)
+#define PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_ADDRESS (0x50000 + 0x100000)
+#define PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_MAX_SIZE (3 * 1024 * 1024)
 
 #define PBDRV_CONFIG_I2C                            (1)
 #define PBDRV_CONFIG_I2C_EV3                        (1)
