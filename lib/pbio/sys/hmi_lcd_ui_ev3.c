@@ -38,7 +38,7 @@
  */
 static const char *pbsys_hmi_lcd_ui_ev3_get_slot_label(uint8_t slot) {
     static char label[20];
-    snprintf(label, sizeof(label), "%c: %s", '1' + slot, pbsys_hmi_lcd_ui_get_program_name(slot));
+    snprintf(label, sizeof(label), "%d: %s", slot + 1, pbsys_hmi_lcd_ui_get_program_name(slot));
     return label;
 }
 

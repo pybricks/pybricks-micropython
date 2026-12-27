@@ -16,14 +16,14 @@
 #define PBSYS_CONFIG_HMI_STOP_BUTTON                (1 << 7) // top left, back button
 #define PBSYS_CONFIG_HMI_LCD                        (1)
 #define PBSYS_CONFIG_HMI_LCD_UI_EV3                 (1)
-#define PBSYS_CONFIG_HMI_NUM_SLOTS                  (8)
+#define PBSYS_CONFIG_HMI_NUM_SLOTS                  (20)
 #define PBSYS_CONFIG_HOST                           (1)
 #define PBSYS_CONFIG_HOST_EVENT_OUT_SIZE            (512)
 #define PBSYS_CONFIG_HUB_TYPE_STR                   "MINDSTORMS EV3"
 #define PBSYS_CONFIG_MAIN                           (1)
 #define PBSYS_CONFIG_STORAGE                        (1)
 #define PBSYS_CONFIG_STORAGE_NUM_SLOTS              (PBSYS_CONFIG_HMI_NUM_SLOTS)
-// Layout 2: 8 slots instead of 4.
+// Layout 2: 20 slots instead of 4, 4 MiB storage.
 #define PBSYS_CONFIG_STORAGE_LAYOUT_VERSION         (0x0002)
 #define PBSYS_CONFIG_STORAGE_USER_DATA_SIZE         (512)
 #define PBSYS_CONFIG_STATUS_LIGHT                   (1)
