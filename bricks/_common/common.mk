@@ -892,8 +892,8 @@ ifeq ($(PB_MCU_FAMILY),TIAM1808)
 MAKE_BOOTABLE_IMAGE = $(PBTOP)/bricks/ev3/make_bootable_image.py
 
 # For EV3, merge firmware blob with u-boot to create a bootable image.
-$(BUILD)/firmware-base.bin: $(MAKE_BOOTABLE_IMAGE) $(PBTOP)/lib/pbio/platform/ev3/u-boot.bin $(BUILD)/firmware.stripped.elf
-	$(Q)$^ $@
+$(BUILD)/firmware-base.bin: $(MAKE_BOOTABLE_IMAGE) $(PBTOP)/lib/pbio/platform/ev3/u-boot.bin $(BUILD)/firmware.stripped.elf $(EV3_EXTRA_FILES)
+	$(Q)$(MAKE_BOOTABLE_IMAGE) $(PBTOP)/lib/pbio/platform/ev3/u-boot.bin $(BUILD)/firmware.stripped.elf $@ $(if $(EV3_EXTRA_FILES),--extra $(EV3_EXTRA_FILES))
 
 # The hub name offset is scraped from the ELF embedded in the firmware image.
 $(BUILD)/firmware.metadata.json: METADATA_ARGS = --elf $(BUILD)/firmware.stripped.elf
