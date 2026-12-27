@@ -113,6 +113,20 @@ SECTIONS
         . = ALIGN(4);
     } > DDR
 
+    /* u-boot loads the firmware ELF to 0xC1090000 (1 MiB) and copies the
+       sections from there, clearing NOBITS sections on the way. Everything
+       above must therefore end below that address. */
+    ASSERT(. <= 0xC1090000, "firmware RAM sections overlap the u-boot load area at 0xC1090000")
+
+    /* Large uninitialized buffers (speech engine, speech data) live above the
+       u-boot load area. */
+    .bigbuf 0xC1200000 (NOLOAD) :
+    {
+        . = ALIGN(32);
+        *(.bigbuf)
+        . = ALIGN(32);
+    } > DDR
+
     /* Shared on-chip SRAM */
     .shared0 (NOLOAD) :
     {

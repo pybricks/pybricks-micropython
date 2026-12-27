@@ -640,7 +640,7 @@ static pbio_error_t pbdrv_block_device_read_abs(pbio_os_state_t *state, uint32_t
 // Extra data stored in flash after the firmware (see make_bootable_image.py),
 // loaded into RAM at boot.
 #define EXTRA_HEADER_READ (64)
-static uint8_t extra_buf[PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_MAX_SIZE] __attribute__((aligned(4)));
+static uint8_t extra_buf[PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_MAX_SIZE] __attribute__((aligned(4), section(".bigbuf")));
 static pbio_extra_data_t extra;
 
 bool pbdrv_block_device_get_extra(uint32_t index, const uint8_t **data, uint32_t *size) {

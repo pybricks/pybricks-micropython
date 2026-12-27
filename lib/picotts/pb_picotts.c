@@ -14,7 +14,7 @@
 // Working memory for Pico, including the loaded lingware of all languages
 // that have been used (about 1.1 MB each).
 #define PB_PICOTTS_MEM_SIZE (5 * 1024 * 1024)
-static char pb_picotts_mem[PB_PICOTTS_MEM_SIZE] __attribute__((aligned(8)));
+static char pb_picotts_mem[PB_PICOTTS_MEM_SIZE] __attribute__((aligned(8), section(".bigbuf")));
 
 static const struct {
     const char *voice;
