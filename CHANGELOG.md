@@ -17,6 +17,14 @@
 - Added SD card support on EV3 (read-only, FAT16/FAT32): a new audio tab in the
   menu lists and plays WAV files from the card, and `speaker.play_file()`
   accepts a file name on the card.
+- Added `speaker.say()` and `speaker.set_speech_options()` on EV3 (German and
+  English, Pico TTS). The speech data is stored in flash after the firmware.
+
+### Fixed
+- EV3 firmware images that are too large for u-boot to load are now rejected
+  at build time ([support#2513]).
+
+[support#2513]: https://github.com/pybricks/support/issues/2513
 
 [support#2155]: https://github.com/pybricks/support/issues/2155
 
