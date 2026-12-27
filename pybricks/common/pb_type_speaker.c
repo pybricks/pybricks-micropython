@@ -13,9 +13,14 @@
 #if PYBRICKS_PY_COMMON_SPEAKER && MICROPY_PY_BUILTINS_FLOAT
 
 #include <math.h>
+#include <string.h>
 #include <pbdrv/sound.h>
 #include <pbio/wav.h>
 #include <pbsys/audio.h>
+#if PB_LIB_PICOTTS
+#include <pbio/sound_gain.h>
+#include "pb_picotts.h"
+#endif
 
 #include "py/mperrno.h"
 #include "py/mphal.h"
@@ -51,6 +56,12 @@ typedef struct {
     pbio_wav_adpcm_t adpcm;
     uint32_t wav_pos;
     #endif
+    #if PB_LIB_PICOTTS
+    // Speech options, see set_speech_options().
+    pb_picotts_lang_t speech_language;
+    int32_t speech_speed;
+    int32_t speech_pitch;
+    #endif
 } pb_type_Speaker_obj_t;
 
 static mp_obj_t pb_type_Speaker_volume(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
@@ -83,6 +94,11 @@ static mp_obj_t pb_type_Speaker_make_new(const mp_obj_type_t *type, size_t n_arg
     self->iter = NULL;
     #if PBDRV_CONFIG_SOUND_PCM
     self->file_data = mp_const_none;
+    #endif
+    #if PB_LIB_PICOTTS
+    self->speech_language = PB_PICOTTS_LANG_DE;
+    self->speech_speed = 175;
+    self->speech_pitch = 50;
     #endif
 
     return MP_OBJ_FROM_PTR(self);
@@ -384,6 +400,31 @@ static mp_obj_t pb_type_Speaker_play_file_close(mp_obj_t self_in) {
     return mp_const_none;
 }
 
+// Starts playing PCM/ADPCM data described by @p wav. @p keep_alive is kept
+// referenced until playback ends, so the data is not garbage collected.
+static mp_obj_t pb_type_Speaker_start_wav(pb_type_Speaker_obj_t *self, mp_obj_t keep_alive, const pbio_wav_info_t *wav) {
+    // Stop anything that is playing before changing the shared state.
+    pbdrv_sound_stop();
+    self->file_data = keep_alive;
+    // The driver uses this object from interrupt context, so keep it alive
+    // even if the program drops all references to the speaker.
+    MP_STATE_VM(pb_type_Speaker_playing) = MP_OBJ_FROM_PTR(self);
+    self->wav = *wav;
+    self->wav_pos = 0;
+    pbio_wav_adpcm_init(&self->adpcm, &self->wav);
+
+    pb_assert(pbdrv_sound_pcm_start(wav->sample_rate, self->sample_attenuator,
+        pb_type_Speaker_play_file_refill, self));
+
+    pb_type_async_t config = {
+        .parent_obj = MP_OBJ_FROM_PTR(self),
+        .iter_once = pb_type_Speaker_play_file_iterate_once,
+        .close = pb_type_Speaker_play_file_close,
+    };
+    // New operation always wins; ongoing sound awaitable is cancelled.
+    return pb_type_async_wait_or_await(&config, &self->iter, true);
+}
+
 #if PBSYS_CONFIG_AUDIO
 
 static pbio_error_t pb_type_Speaker_play_sd_iterate_once(pbio_os_state_t *state, mp_obj_t parent_obj) {
@@ -446,30 +487,113 @@ static mp_obj_t pb_type_Speaker_play_file(size_t n_args, const mp_obj_t *pos_arg
         mp_raise_ValueError(MP_ERROR_TEXT("unsupported WAV format"));
     }
 
-    // Stop anything that is playing before changing the shared state.
-    pbdrv_sound_stop();
-    self->file_data = file_in;
-    // The driver uses this object from interrupt context, so keep it alive
-    // even if the program drops all references to the speaker.
-    MP_STATE_VM(pb_type_Speaker_playing) = MP_OBJ_FROM_PTR(self);
-    self->wav = wav;
-    self->wav_pos = 0;
-    pbio_wav_adpcm_init(&self->adpcm, &self->wav);
-
-    pb_assert(pbdrv_sound_pcm_start(wav.sample_rate, self->sample_attenuator,
-        pb_type_Speaker_play_file_refill, self));
-
-    pb_type_async_t config = {
-        .parent_obj = MP_OBJ_FROM_PTR(self),
-        .iter_once = pb_type_Speaker_play_file_iterate_once,
-        .close = pb_type_Speaker_play_file_close,
-    };
-    // New operation always wins; ongoing sound awaitable is cancelled.
-    return pb_type_async_wait_or_await(&config, &self->iter, true);
+    return pb_type_Speaker_start_wav(self, file_in, &wav);
 }
 static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_play_file_obj, 1, pb_type_Speaker_play_file);
 
 MP_REGISTER_ROOT_POINTER(mp_obj_t pb_type_Speaker_playing);
+
+#if PB_LIB_PICOTTS
+
+// Synthesized speech is played like a 16-bit PCM WAV file. Longer speech is
+// cut off at this length.
+#define PB_SPEECH_MAX_SAMPLES (PB_PICOTTS_SAMPLE_RATE * 20)
+static int16_t pb_speech_samples[PB_SPEECH_MAX_SAMPLES] __attribute__((section(".bigbuf")));
+
+static void pb_type_Speaker_say_poll(void) {
+    // Keep the system (watchdog, USB, Bluetooth) running during synthesis.
+    MICROPY_VM_HOOK_LOOP
+}
+
+static int32_t pb_clamp(int32_t v, int32_t lo, int32_t hi) {
+    return v < lo ? lo : (v > hi ? hi : v);
+}
+
+static mp_obj_t pb_type_Speaker_say(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
+    PB_PARSE_ARGS_METHOD(n_args, pos_args, kw_args,
+        pb_type_Speaker_obj_t, self,
+        PB_ARG_REQUIRED(text));
+
+    const char *text = mp_obj_str_get_str(text_in);
+
+    // Stop playback first: the sample buffer is shared.
+    pbdrv_sound_stop();
+
+    // Apply speed and pitch with Pico markup, only if not the default.
+    // Speed is given in words per minute (default 175) as in the EV3 v2.0
+    // API, pitch from 0 to 99 (default 50).
+    const char *synth_text = text;
+    vstr_t vstr;
+    bool use_markup = self->speech_speed != 175 || self->speech_pitch != 50;
+    if (use_markup) {
+        int32_t speed = pb_clamp(self->speech_speed * 100 / 175, 20, 500);
+        int32_t pitch = pb_clamp(100 + (self->speech_pitch - 50) * 2, 50, 200);
+        vstr_init(&vstr, strlen(text) + 64);
+        vstr_printf(&vstr, "<speed level='%d'><pitch level='%d'>%s</pitch></speed>", (int)speed, (int)pitch, text);
+        synth_text = vstr_null_terminated_str(&vstr);
+    }
+
+    uint32_t n = 0;
+    int err = text[0] ? pb_picotts_synthesize(self->speech_language, synth_text,
+        pb_speech_samples, PB_SPEECH_MAX_SAMPLES, &n, pb_type_Speaker_say_poll) : 0;
+    if (use_markup) {
+        vstr_clear(&vstr);
+    }
+    if (err == PB_PICOTTS_ERR_NO_DATA) {
+        mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("speech data not installed"));
+    }
+    if (err) {
+        mp_raise_msg_varg(&mp_type_RuntimeError, MP_ERROR_TEXT("speech engine failed (%d)"), err);
+    }
+
+    pbio_sound_make_louder(pb_speech_samples, n);
+
+    pbio_wav_info_t wav = {
+        .samples = (const uint8_t *)pb_speech_samples,
+        .data_size = n * 2,
+        .num_samples = n,
+        .sample_rate = PB_PICOTTS_SAMPLE_RATE,
+        .bits_per_sample = 16,
+        .format = PBIO_WAV_FORMAT_PCM,
+        .block_align = 0,
+    };
+    return pb_type_Speaker_start_wav(self, text_in, &wav);
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_say_obj, 1, pb_type_Speaker_say);
+
+static mp_obj_t pb_type_Speaker_set_speech_options(size_t n_args, const mp_obj_t *pos_args, mp_map_t *kw_args) {
+    PB_PARSE_ARGS_METHOD(n_args, pos_args, kw_args,
+        pb_type_Speaker_obj_t, self,
+        PB_ARG_DEFAULT_NONE(language),
+        PB_ARG_DEFAULT_NONE(voice),
+        PB_ARG_DEFAULT_NONE(speed),
+        PB_ARG_DEFAULT_NONE(pitch));
+
+    if (language_in != mp_const_none) {
+        const char *lang = mp_obj_str_get_str(language_in);
+        if (!strcmp(lang, "de")) {
+            self->speech_language = PB_PICOTTS_LANG_DE;
+        } else if (!strcmp(lang, "en")) {
+            self->speech_language = PB_PICOTTS_LANG_EN;
+        } else {
+            mp_raise_ValueError(MP_ERROR_TEXT("language must be 'de' or 'en'"));
+        }
+    }
+    if (voice_in != mp_const_none) {
+        mp_raise_ValueError(MP_ERROR_TEXT("only the default voice is available"));
+    }
+    if (speed_in != mp_const_none) {
+        self->speech_speed = pb_clamp(pb_obj_get_int(speed_in), 35, 875);
+    }
+    if (pitch_in != mp_const_none) {
+        self->speech_pitch = pb_clamp(pb_obj_get_int(pitch_in), 0, 99);
+    }
+    return mp_const_none;
+}
+static MP_DEFINE_CONST_FUN_OBJ_KW(pb_type_Speaker_set_speech_options_obj, 1, pb_type_Speaker_set_speech_options);
+
+#endif // PB_LIB_PICOTTS
+
 
 #endif // PBDRV_CONFIG_SOUND_PCM
 
@@ -479,6 +603,10 @@ static const mp_rom_map_elem_t pb_type_Speaker_locals_dict_table[] = {
     { MP_ROM_QSTR(MP_QSTR_play_notes), MP_ROM_PTR(&pb_type_Speaker_play_notes_obj) },
     #if PBDRV_CONFIG_SOUND_PCM
     { MP_ROM_QSTR(MP_QSTR_play_file), MP_ROM_PTR(&pb_type_Speaker_play_file_obj) },
+    #endif
+    #if PB_LIB_PICOTTS
+    { MP_ROM_QSTR(MP_QSTR_say), MP_ROM_PTR(&pb_type_Speaker_say_obj) },
+    { MP_ROM_QSTR(MP_QSTR_set_speech_options), MP_ROM_PTR(&pb_type_Speaker_set_speech_options_obj) },
     #endif
 };
 static MP_DEFINE_CONST_DICT(pb_type_Speaker_locals_dict, pb_type_Speaker_locals_dict_table);
