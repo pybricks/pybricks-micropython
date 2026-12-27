@@ -1,0 +1,116 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Pybricks Authors
+
+import importlib.util
+import math
+import struct
+import subprocess
+import sys
+import wave
+from pathlib import Path
+
+TOOL = Path(__file__).with_name("wav2py.py")
+
+
+def make_input(path, rate=44100, channels=2, seconds=0.5):
+    with wave.open(str(path), "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        frames = bytearray()
+        for i in range(int(rate * seconds)):
+            v = int(16000 * math.sin(2 * math.pi * 440 * i / rate))
+            frames += struct.pack("<h", v) * channels
+        w.writeframes(bytes(frames))
+
+
+def run_tool(tmp_path, *args):
+    out = tmp_path / "sounds.py"
+    subprocess.run([sys.executable, str(TOOL), *map(str, args), "-o", str(out)], check=True)
+    spec = importlib.util.spec_from_file_location("sounds", out)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def parse_fmt(data):
+    assert data[:4] == b"RIFF" and data[8:12] == b"WAVE"
+    pos = 12
+    fmt = None
+    while pos + 8 <= len(data):
+        cid, size = data[pos : pos + 4], struct.unpack("<I", data[pos + 4 : pos + 8])[0]
+        if cid == b"fmt ":
+            fmt = struct.unpack("<HHIIHH", data[pos + 8 : pos + 24])
+        if cid == b"data":
+            return fmt, data[pos + 8 : pos + 8 + size]
+        pos += 8 + size + (size & 1)
+    raise AssertionError("no data chunk")
+
+
+def test_pcm8_mono_16k(tmp_path):
+    src = tmp_path / "lachen.wav"
+    make_input(src)
+    mod = run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm")
+    fmt, data = parse_fmt(mod.LACHEN)
+    tag, channels, rate, _, _, bits = fmt
+    assert (tag, channels, rate, bits) == (1, 1, 16000, 8)
+    assert len(data) == 8000  # 0.5 s at 16 kHz, 1 byte per sample
+
+
+def test_adpcm_default_is_smaller(tmp_path):
+    src = tmp_path / "lachen.wav"
+    make_input(src)
+    mod = run_tool(tmp_path, src, "--rate", 16000)
+    fmt, data = parse_fmt(mod.LACHEN)
+    tag, channels, rate, _, block_align, bits = fmt
+    assert (tag, channels, rate, bits) == (0x11, 1, 16000, 4)
+    assert block_align == 256
+    pcm16_size = 8000 * 2
+    assert len(data) <= pcm16_size / 3.5
+
+
+def test_adpcm_decodes_back_to_tone(tmp_path):
+    # Decode the first block with a reference IMA decoder and check that the
+    # signal is close to the original 440 Hz tone.
+    src = tmp_path / "ton.wav"
+    make_input(src, rate=16000, channels=1)
+    mod = run_tool(tmp_path, src, "--rate", 16000)
+    _, data = parse_fmt(mod.TON)
+    decoded = reference_ima_decode_block(data[:256])
+    expected = [16000 * math.sin(2 * math.pi * 440 * i / 16000) for i in range(len(decoded))]
+    err = max(abs(a - b) for a, b in zip(decoded, expected))
+    assert len(decoded) == 505
+    assert err < 2500
+
+
+def test_constant_names(tmp_path):
+    a = tmp_path / "lachen.wav"
+    b = tmp_path / "t-rex roar.wav"
+    make_input(a, seconds=0.1)
+    make_input(b, seconds=0.1)
+    mod = run_tool(tmp_path, a, b)
+    assert len(mod.LACHEN) > 44
+    assert len(mod.T_REX_ROAR) > 44
+
+
+STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767]
+INDEX = [-1, -1, -1, -1, 2, 4, 6, 8] * 2
+
+
+def reference_ima_decode_block(block):
+    pred, index = struct.unpack("<hB", block[:3])
+    out = [pred]
+    for byte in block[4:]:
+        for nib in (byte & 0xF, byte >> 4):
+            step = STEPS[index]
+            diff = step >> 3
+            if nib & 4:
+                diff += step
+            if nib & 2:
+                diff += step >> 1
+            if nib & 1:
+                diff += step >> 2
+            pred = max(-32768, min(32767, pred - diff if nib & 8 else pred + diff))
+            index = max(0, min(88, index + INDEX[nib]))
+            out.append(pred)
+    return out

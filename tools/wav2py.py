@@ -1,0 +1,162 @@
+#!/usr/bin/env python3
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 The Pybricks Authors
+
+"""
+Converts WAV files into a Python module for speaker.play_file().
+
+Each input file becomes one bytes constant named after the file
+(lachen.wav -> LACHEN, "t-rex roar.wav" -> T_REX_ROAR). The sound is
+converted to mono at the requested sample rate and stored as IMA-ADPCM
+(default, about 4x smaller than 16-bit) or as 8-bit PCM.
+
+Example:
+
+    python wav2py.py lachen.wav bruellen.wav -o sounds.py
+
+    # in your program:
+    from sounds import LACHEN
+    hub.speaker.play_file(LACHEN)
+"""
+
+import argparse
+import re
+import struct
+import wave
+from pathlib import Path
+
+BLOCK_ALIGN = 256
+SAMPLES_PER_BLOCK = (BLOCK_ALIGN - 4) * 2 + 1
+
+STEPS = [
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45,
+    50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230,
+    253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963,
+    1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327,
+    3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442,
+    11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+    32767,
+]
+INDEX = [-1, -1, -1, -1, 2, 4, 6, 8] * 2
+
+
+def read_mono(path):
+    """Returns (rate, samples as floats in -1..1), channels mixed down."""
+    with wave.open(str(path), "rb") as w:
+        channels, width, rate = w.getnchannels(), w.getsampwidth(), w.getframerate()
+        raw = w.readframes(w.getnframes())
+    if width == 1:
+        values = [(b - 128) / 128 for b in raw]
+    elif width == 2:
+        values = [v / 32768 for (v,) in struct.iter_unpack("<h", raw)]
+    elif width == 3:
+        values = [int.from_bytes(raw[i : i + 3], "little", signed=True) / 8388608 for i in range(0, len(raw), 3)]
+    elif width == 4:
+        values = [v / 2147483648 for (v,) in struct.iter_unpack("<i", raw)]
+    else:
+        raise SystemExit(f"{path}: unsupported sample width {width}")
+    mono = [sum(values[i : i + channels]) / channels for i in range(0, len(values), channels)]
+    return rate, mono
+
+
+def resample(samples, src_rate, dst_rate):
+    """Linear interpolation resampling."""
+    if src_rate == dst_rate or not samples:
+        return samples
+    n = int(len(samples) * dst_rate / src_rate)
+    out = []
+    for i in range(n):
+        x = i * src_rate / dst_rate
+        j = int(x)
+        frac = x - j
+        a = samples[j]
+        b = samples[j + 1] if j + 1 < len(samples) else a
+        out.append(a + (b - a) * frac)
+    return out
+
+
+def to_int16(samples):
+    return [max(-32768, min(32767, int(round(s * 32767)))) for s in samples]
+
+
+def encode_adpcm(pcm):
+    """Encodes int16 samples as mono IMA-ADPCM blocks (WAV layout)."""
+    out = bytearray()
+    # Start with a step size that matches the first change in the signal, so
+    # loud sounds don't lose their beginning while the step size adapts.
+    first_diff = abs(pcm[1] - pcm[0]) if len(pcm) > 1 else 0
+    index = min(range(89), key=lambda i: abs(STEPS[i] - first_diff))
+    for start in range(0, len(pcm), SAMPLES_PER_BLOCK):
+        block = pcm[start : start + SAMPLES_PER_BLOCK]
+        pred = block[0]
+        out += struct.pack("<hBB", pred, index, 0)
+        nibbles = []
+        for target in block[1:]:
+            step = STEPS[index]
+            diff = target - pred
+            nib = 0
+            if diff < 0:
+                nib = 8
+                diff = -diff
+            delta = step >> 3
+            if diff >= step:
+                nib |= 4
+                diff -= step
+                delta += step
+            if diff >= step >> 1:
+                nib |= 2
+                diff -= step >> 1
+                delta += step >> 1
+            if diff >= step >> 2:
+                nib |= 1
+                delta += step >> 2
+            pred = max(-32768, min(32767, pred - delta if nib & 8 else pred + delta))
+            index = max(0, min(88, index + INDEX[nib]))
+            nibbles.append(nib)
+        if len(nibbles) % 2:
+            nibbles.append(0)
+        out += bytes(nibbles[i] | (nibbles[i + 1] << 4) for i in range(0, len(nibbles), 2))
+    return bytes(out)
+
+
+def make_wav(rate, samples, adpcm):
+    pcm = to_int16(samples)
+    if adpcm:
+        data = encode_adpcm(pcm)
+        byte_rate = rate * BLOCK_ALIGN // SAMPLES_PER_BLOCK
+        fmt = struct.pack("<HHIIHHHH", 0x11, 1, rate, byte_rate, BLOCK_ALIGN, 4, 2, SAMPLES_PER_BLOCK)
+    else:
+        data = bytes((v >> 8) + 128 for v in pcm)
+        fmt = struct.pack("<HHIIHH", 1, 1, rate, rate, 1, 8)
+    body = b"WAVE" + b"fmt " + struct.pack("<I", len(fmt)) + fmt
+    body += b"data" + struct.pack("<I", len(data)) + data + (b"\0" if len(data) % 2 else b"")
+    return b"RIFF" + struct.pack("<I", len(body)) + body
+
+
+def constant_name(path):
+    name = re.sub(r"[^A-Za-z0-9]+", "_", Path(path).stem).strip("_").upper()
+    return name if name and not name[0].isdigit() else "SOUND_" + name
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("files", nargs="+", help="WAV files")
+    parser.add_argument("-o", "--output", required=True, help="Python module to write")
+    parser.add_argument("--rate", type=int, default=11025, help="sample rate in Hz, 8000 to 22050 (default 11025)")
+    parser.add_argument("--no-adpcm", dest="adpcm", action="store_false", help="store 8-bit PCM instead of IMA-ADPCM")
+    args = parser.parse_args()
+
+    if not 8000 <= args.rate <= 22050:
+        parser.error("--rate must be between 8000 and 22050")
+
+    lines = ["# Generated by wav2py.py. Use with hub.speaker.play_file(NAME).\n"]
+    for path in args.files:
+        rate, samples = read_mono(path)
+        wav = make_wav(args.rate, resample(samples, rate, args.rate), args.adpcm)
+        lines.append(f"\n{constant_name(path)} = {wav!r}\n")
+        print(f"{path}: {len(wav)} bytes")
+    Path(args.output).write_text("".join(lines))
+
+
+if __name__ == "__main__":
+    main()
