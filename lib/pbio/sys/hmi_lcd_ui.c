@@ -484,11 +484,19 @@ static pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_activate_selection(uint8_t *pa
                 return PBSYS_HMI_LCD_UI_ACTION_NONE;
             }
             // Same volume as the speaker default (75%).
-            if (pbsys_audio_play(pbsys_audio_files_name(selection), 16000) == PBIO_SUCCESS) {
-                audio_playing = selection;
-            } else {
-                audio_playing = -1;
-                state.overlay = PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV;
+            switch (pbsys_audio_play(pbsys_audio_files_name(selection), 16000)) {
+                case PBIO_SUCCESS:
+                    audio_playing = selection;
+                    break;
+                case PBIO_ERROR_INVALID_ARG:
+                    audio_playing = -1;
+                    state.overlay = PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV;
+                    break;
+                default:
+                    // Card removed or changed: read it again, which shows
+                    // "No SD card" or the new list.
+                    pbsys_hmi_lcd_ui_audio_enter();
+                    break;
             }
             return PBSYS_HMI_LCD_UI_ACTION_REFRESH_SOON;
         #endif

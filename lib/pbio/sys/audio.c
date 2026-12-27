@@ -76,8 +76,10 @@ static uint32_t num_names;
 pbio_error_t pbsys_audio_files_scan(void) {
     num_names = 0;
 
-    if (pbdrv_sdcard_init() != PBIO_SUCCESS) {
-        return PBIO_ERROR_NO_DEV;
+    pbio_error_t err = pbdrv_sdcard_init();
+    if (err != PBIO_SUCCESS) {
+        // No card, or a card that cannot be used.
+        return err == PBIO_ERROR_NO_DEV ? PBIO_ERROR_NO_DEV : PBIO_ERROR_FAILED;
     }
     // Mount again on every scan, so a changed card is picked up.
     if (f_mount(&fs, "", 1) != FR_OK) {
@@ -245,6 +247,8 @@ static pbio_error_t player_process_thread(pbio_os_state_t *state, void *context)
     PBIO_OS_ASYNC_BEGIN(state);
 
     for (;;) {
+        // Sleep until playback is requested (pbsys_audio_play polls us).
+        PBIO_OS_AWAIT_UNTIL(state, player.active);
         PBIO_OS_AWAIT_MS(state, &timer, 2);
 
         if (!player.active) {
