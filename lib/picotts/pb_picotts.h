@@ -12,6 +12,8 @@
 
 #define PB_PICOTTS_ERR_NO_DATA (-1)
 #define PB_PICOTTS_ERR_ENGINE (-2)
+#define PB_PICOTTS_ERR_INIT (-3)
+#define PB_PICOTTS_ERR_VOICE (-4)
 
 typedef enum {
     PB_PICOTTS_LANG_DE = 0,

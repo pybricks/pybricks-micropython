@@ -11,9 +11,9 @@
 #include "picoapi.h"
 #include "pb_picotts.h"
 
-// Working memory for Pico, including the loaded lingware of all languages
-// that have been used (about 1.1 MB each).
-#define PB_PICOTTS_MEM_SIZE (5 * 1024 * 1024)
+// Working memory for Pico: per language about 1.1 MB of lingware plus about
+// 1.4 MB for its engine (Android uses 2.5 MB for one language).
+#define PB_PICOTTS_MEM_SIZE (8 * 1024 * 1024)
 static char pb_picotts_mem[PB_PICOTTS_MEM_SIZE] __attribute__((aligned(8), section(".bigbuf")));
 
 static const struct {
@@ -36,7 +36,7 @@ static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *engine) {
     }
     if (!sys_ready) {
         if (pico_initialize(pb_picotts_mem, PB_PICOTTS_MEM_SIZE, &sys)) {
-            return PB_PICOTTS_ERR_ENGINE;
+            return PB_PICOTTS_ERR_INIT;
         }
         sys_ready = true;
     }
@@ -53,7 +53,7 @@ static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *engine) {
         return PB_PICOTTS_ERR_NO_DATA;
     }
     if (pico_createVoiceDefinition(sys, voice)) {
-        return PB_PICOTTS_ERR_ENGINE;
+        return PB_PICOTTS_ERR_VOICE;
     }
     pico_getResourceName(sys, ta, (char *)name);
     pico_addResourceToVoiceDefinition(sys, voice, (const pico_Char *)name);
