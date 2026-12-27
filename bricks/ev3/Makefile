@@ -7,5 +7,6 @@ PB_LIB_BTSTACK_CLASSIC_HID = 1
 PB_LIB_BTSTACK_CLASSIC_HOST = 1
 PB_MEDIA = 1
 PB_FONTS = 1
+PB_LIB_FATFS = 1
 
 include ../_common/common.mk

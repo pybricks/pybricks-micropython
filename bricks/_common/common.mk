@@ -740,6 +740,13 @@ ifeq ($(PB_LIB_UMM_MALLOC),1)
 OBJ += $(addprefix $(BUILD)/, $(SRC_UMM_MALLOC:.c=.o))
 endif
 
+ifeq ($(PB_LIB_FATFS),1)
+FATFS_SRC_C = lib/fatfs/ff.c lib/fatfs/ffunicode.c
+OBJ += $(addprefix $(BUILD)/, $(FATFS_SRC_C:.c=.o))
+$(BUILD)/lib/fatfs/%.o: CFLAGS += -w -Wno-error
+CFLAGS += -I$(PBTOP)/lib/fatfs
+endif
+
 ifeq ($(PBIO_PLATFORM),nxt)
 OBJ += $(addprefix $(BUILD)/, $(NXOS_SRC_C:.c=.o))
 OBJ += $(addprefix $(BUILD)/, $(NXOS_SRC_S:.s=.o))

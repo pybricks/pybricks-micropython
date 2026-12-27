@@ -17,6 +17,7 @@
 #include <pbsys/host.h>
 #include <pbsys/status.h>
 
+#include "audio.h"
 #include "light.h"
 #include "storage.h"
 #include "program_stop.h"
@@ -56,6 +57,7 @@ void pbsys_init(void) {
 
     pbsys_battery_init();
     pbsys_hmi_init();
+    pbsys_audio_init();
     pbsys_host_init();
     pbsys_status_light_init();
 

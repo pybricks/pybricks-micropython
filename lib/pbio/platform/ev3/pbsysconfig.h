@@ -16,6 +16,8 @@
 #define PBSYS_CONFIG_HMI_STOP_BUTTON                (1 << 7) // top left, back button
 #define PBSYS_CONFIG_HMI_LCD                        (1)
 #define PBSYS_CONFIG_HMI_LCD_UI_EV3                 (1)
+// Audio tab and WAV playback from the SD card.
+#define PBSYS_CONFIG_AUDIO                          (1)
 #define PBSYS_CONFIG_HMI_NUM_SLOTS                  (20)
 #define PBSYS_CONFIG_HOST                           (1)
 #define PBSYS_CONFIG_HOST_EVENT_OUT_SIZE            (512)

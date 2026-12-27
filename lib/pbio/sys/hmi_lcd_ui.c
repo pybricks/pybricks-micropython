@@ -28,6 +28,8 @@
 #include <pbio/util.h>
 
 #include "hmi_lcd_ui.h"
+#include "audio.h"
+#include <pbio/audio_names.h>
 #include "pbio_image_media.h"
 #include "storage.h"
 
@@ -99,6 +101,35 @@ const pbsys_hmi_lcd_ui_t *pbsys_hmi_lcd_ui_get_state(void) {
     return &state;
 }
 
+#if PBSYS_CONFIG_AUDIO
+// Result of the last SD card scan and the file that is playing (or -1).
+static pbio_error_t audio_scan_err = PBIO_ERROR_NO_DEV;
+static int32_t audio_playing = -1;
+
+static void pbsys_hmi_lcd_ui_audio_enter(void) {
+    audio_scan_err = pbsys_audio_files_scan();
+    audio_playing = -1;
+    if (state.selection[PBSYS_HMI_LCD_UI_TAB_AUDIO] >= pbsys_audio_files_count()) {
+        state.selection[PBSYS_HMI_LCD_UI_TAB_AUDIO] = 0;
+    }
+}
+
+static void pbsys_hmi_lcd_ui_audio_stop(void) {
+    pbsys_audio_stop();
+    audio_playing = -1;
+}
+
+/**
+ * Gets the index of the audio file that is playing, or -1.
+ */
+int32_t pbsys_hmi_lcd_ui_get_audio_playing(void) {
+    if (audio_playing >= 0 && !pbsys_audio_is_playing()) {
+        audio_playing = -1;
+    }
+    return audio_playing;
+}
+#endif // PBSYS_CONFIG_AUDIO
+
 /**
  * Gets the number of entries on the given tab.
  *
@@ -113,6 +144,13 @@ uint8_t pbsys_hmi_lcd_ui_get_tab_num_entries(pbsys_hmi_lcd_ui_tab_t tab) {
             return PBIO_ARRAY_SIZE(apps);
         case PBSYS_HMI_LCD_UI_TAB_SETTINGS:
             return PBIO_ARRAY_SIZE(settings);
+        #if PBSYS_CONFIG_AUDIO
+        case PBSYS_HMI_LCD_UI_TAB_AUDIO: {
+            // Without files, one entry shows the reason.
+            uint32_t n = pbsys_audio_files_count();
+            return n ? (n > 255 ? 255 : n) : 1;
+        }
+        #endif
         default:
             return 0;
     }
@@ -148,6 +186,17 @@ const char *pbsys_hmi_lcd_ui_get_tab_entry_text(pbsys_hmi_lcd_ui_tab_t tab, uint
             return apps[entry].name;
         case PBSYS_HMI_LCD_UI_TAB_SETTINGS:
             return settings[entry];
+        #if PBSYS_CONFIG_AUDIO
+        case PBSYS_HMI_LCD_UI_TAB_AUDIO: {
+            if (pbsys_audio_files_count() == 0) {
+                return audio_scan_err == PBIO_ERROR_NO_DEV ? "No SD card" :
+                       audio_scan_err != PBIO_SUCCESS ? "SD card unreadable" : "No WAV files";
+            }
+            static char clipped[20];
+            pbio_audio_names_clip(pbsys_audio_files_name(entry), clipped, 17);
+            return clipped;
+        }
+        #endif
         default:
             return "";
     }
@@ -423,6 +472,26 @@ static pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_activate_selection(uint8_t *pa
                     // Other settings have no info.
                     return PBSYS_HMI_LCD_UI_ACTION_NONE;
             }
+        #if PBSYS_CONFIG_AUDIO
+        case PBSYS_HMI_LCD_UI_TAB_AUDIO:
+            if (pbsys_audio_files_count() == 0) {
+                // Try again, e.g. after inserting a card.
+                pbsys_hmi_lcd_ui_audio_enter();
+                return PBSYS_HMI_LCD_UI_ACTION_NONE;
+            }
+            if (pbsys_hmi_lcd_ui_get_audio_playing() == selection) {
+                pbsys_hmi_lcd_ui_audio_stop();
+                return PBSYS_HMI_LCD_UI_ACTION_NONE;
+            }
+            // Same volume as the speaker default (75%).
+            if (pbsys_audio_play(pbsys_audio_files_name(selection), 16000) == PBIO_SUCCESS) {
+                audio_playing = selection;
+            } else {
+                audio_playing = -1;
+                state.overlay = PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV;
+            }
+            return PBSYS_HMI_LCD_UI_ACTION_REFRESH_SOON;
+        #endif
         default:
             // Other tabs not enabled.
             return PBSYS_HMI_LCD_UI_ACTION_NONE;
@@ -441,6 +510,24 @@ static pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_activate_selection(uint8_t *pa
  * @return                 Action to perform based on user interaction.
  */
 static pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_handle_menu_button(pbio_button_flags_t button, uint8_t *payload) {
+
+    #if PBSYS_CONFIG_AUDIO
+    // Exit stops audio playback first.
+    if (button == PBSYS_HMI_LCD_UI_BUTTON_EXIT && pbsys_hmi_lcd_ui_get_audio_playing() >= 0) {
+        pbsys_hmi_lcd_ui_audio_stop();
+        return PBSYS_HMI_LCD_UI_ACTION_NONE;
+    }
+    // Switching tabs stops audio; entering the audio tab reads the card.
+    if ((button == PBIO_BUTTON_LEFT && state.tab > 0) ||
+        (button == PBIO_BUTTON_RIGHT && state.tab < PBSYS_HMI_LCD_UI_TAB_NUM - 1)) {
+        pbsys_hmi_lcd_ui_audio_stop();
+        state.tab += button == PBIO_BUTTON_RIGHT ? 1 : -1;
+        if (state.tab == PBSYS_HMI_LCD_UI_TAB_AUDIO) {
+            pbsys_hmi_lcd_ui_audio_enter();
+        }
+        return PBSYS_HMI_LCD_UI_ACTION_NONE;
+    }
+    #endif
 
     // Open shutdown menu on exit button.
     if (button == PBSYS_HMI_LCD_UI_BUTTON_EXIT) {
@@ -553,6 +640,7 @@ pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_handle_button(pbio_button_flags_t but
         case PBSYS_HMI_LCD_UI_OVERLAY_NO_PROGRAM:
         // fallthrough
         case PBSYS_HMI_LCD_UI_OVERLAY_COMING_SOON:
+        case PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV:
             // Coming soon is open. Close and do nothing.
             if (button == PBIO_BUTTON_CENTER || button == PBSYS_HMI_LCD_UI_BUTTON_EXIT) {
                 state.overlay = PBSYS_HMI_LCD_UI_OVERLAY_NONE;

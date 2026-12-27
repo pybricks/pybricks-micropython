@@ -292,8 +292,10 @@ static void pbsys_hmi_lcd_ui_ev3_draw_overlay(pbsys_hmi_lcd_ui_overlay_type_t ov
             pbsys_hmi_lcd_ui_ev3_draw_overlay_box_draw_accept_and_reject(separator_y, overlay == PBSYS_HMI_LCD_UI_OVERLAY_SHUTDOWN_YES);
             break;
         case PBSYS_HMI_LCD_UI_OVERLAY_NO_PROGRAM:
+        case PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV:
         case PBSYS_HMI_LCD_UI_OVERLAY_COMING_SOON: {
-            const char *text = overlay == PBSYS_HMI_LCD_UI_OVERLAY_NO_PROGRAM ? "No program!" : "Coming soon!";
+            const char *text = overlay == PBSYS_HMI_LCD_UI_OVERLAY_NO_PROGRAM ? "No program!" :
+                overlay == PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV ? "Bad WAV file!" : "Coming soon!";
             pbsys_hmi_lcd_ui_draw_centered_text(&pbio_font_liberationsans_regular_14, text, 0, separator_y - 16);
             pbsys_hmi_lcd_ui_ev3_draw_overlay_box_draw_accept(separator_y);
             break;
@@ -330,7 +332,15 @@ void pbsys_hmi_lcd_ui_draw(void) {
         char text[32];
         if (ui->tab == PBSYS_HMI_LCD_UI_TAB_PROGRAMS) {
             snprintf(text, sizeof(text), "%s", pbsys_hmi_lcd_ui_ev3_get_slot_label(s));
-        } else {
+        }
+        #if PBSYS_CONFIG_AUDIO
+        else if (ui->tab == PBSYS_HMI_LCD_UI_TAB_AUDIO) {
+            // Mark the file that is playing.
+            bool playing = pbsys_hmi_lcd_ui_get_audio_playing() == (int32_t)s;
+            snprintf(text, sizeof(text), "%s%s", playing ? ">" : " ", pbsys_hmi_lcd_ui_get_tab_entry_text(ui->tab, s));
+        }
+        #endif
+        else {
             snprintf(text, sizeof(text), " %s", pbsys_hmi_lcd_ui_get_tab_entry_text(ui->tab, s));
         }
         uint8_t color = s == ui->selection[ui->tab] ? WHITE : BLACK;
@@ -389,6 +399,17 @@ void pbsys_hmi_lcd_ui_draw(void) {
 
     // Settings icon.
     pbio_image_draw_image_transparent_from_monochrome(display, &pbio_image_media__wrench17, 101, 16, BLACK);
+
+    #if PBSYS_CONFIG_AUDIO
+    // Audio icon: speaker with sound waves.
+    pbio_image_fill_rect(display, 142, 21, 4, 7, BLACK);
+    for (uint32_t i = 0; i < 5; i++) {
+        pbio_image_draw_vline(display, 146 + i, 21 - i, 7 + 2 * i, BLACK);
+    }
+    pbio_image_draw_vline(display, 153, 21, 7, BLACK);
+    pbio_image_draw_vline(display, 156, 19, 11, BLACK);
+    pbio_image_draw_vline(display, 159, 17, 15, BLACK);
+    #endif
 
     pbsys_hmi_lcd_ui_draw_status_bar();
 

@@ -260,6 +260,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	sys/battery_temp.c \
 	sys/battery.c \
 	sys/command.c \
+	sys/audio.c \
 	sys/core.c \
 	sys/hmi_buildhat.c \
 	sys/hmi_lcd.c \

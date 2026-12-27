@@ -77,6 +77,9 @@ typedef enum {
     PBSYS_HMI_LCD_UI_TAB_PROGRAMS = 0,
     PBSYS_HMI_LCD_UI_TAB_APPS = 1,
     PBSYS_HMI_LCD_UI_TAB_SETTINGS = 2,
+    #if PBSYS_CONFIG_AUDIO
+    PBSYS_HMI_LCD_UI_TAB_AUDIO = 3,
+    #endif
     PBSYS_HMI_LCD_UI_TAB_NUM,
 } pbsys_hmi_lcd_ui_tab_t;
 
@@ -90,6 +93,8 @@ typedef enum {
     PBSYS_HMI_LCD_UI_OVERLAY_NO_PROGRAM,
     /** Feature coming soon. */
     PBSYS_HMI_LCD_UI_OVERLAY_COMING_SOON,
+    /** Audio file could not be played. */
+    PBSYS_HMI_LCD_UI_OVERLAY_BAD_WAV,
     /** Hub information such as the Bluetooth address and version. */
     PBSYS_HMI_LCD_UI_OVERLAY_INFO,
     /** Shutdown. Yes highlighted. */
@@ -195,6 +200,10 @@ void pbsys_hmi_lcd_ui_run_animation_start(void);
 void pbsys_hmi_lcd_ui_run_animation_stop(void);
 
 pbio_error_t pbsys_hmi_lcd_ui_closing_credits(pbio_os_state_t *state, void *context);
+
+#if PBSYS_CONFIG_AUDIO
+int32_t pbsys_hmi_lcd_ui_get_audio_playing(void);
+#endif
 
 #else // PBSYS_CONFIG_HMI_LCD_UI_EV3 || PBSYS_CONFIG_HMI_LCD_UI_NXT
 
