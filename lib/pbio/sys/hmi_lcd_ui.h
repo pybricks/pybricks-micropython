@@ -45,6 +45,23 @@ typedef enum {
     PBSYS_HMI_LCD_UI_ACTION_SHUTDOWN,
 } pbsys_hmi_lcd_ui_action_t;
 
+/** Number of menu entries shown per page. */
+#define PBSYS_HMI_LCD_UI_ENTRIES_PER_PAGE (4)
+
+/**
+ * Gets the index of the first entry on the page that contains @p selection.
+ */
+static inline uint8_t pbsys_hmi_lcd_ui_page_start(uint8_t selection, uint8_t per_page) {
+    return selection / per_page * per_page;
+}
+
+/**
+ * Gets the number of pages for @p entries entries (at least one).
+ */
+static inline uint8_t pbsys_hmi_lcd_ui_page_count(uint8_t entries, uint8_t per_page) {
+    return entries <= per_page ? 1 : (entries + per_page - 1) / per_page;
+}
+
 #if PBSYS_CONFIG_HMI_LCD_UI_EV3 || PBSYS_CONFIG_HMI_LCD_UI_NXT
 
 /**

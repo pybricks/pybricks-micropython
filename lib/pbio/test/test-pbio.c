@@ -108,6 +108,7 @@ extern struct testcase_t pbio_trajectory_tests[];
 extern struct testcase_t pbio_util_tests[];
 extern struct testcase_t pbdrv_bluetooth_tests[];
 extern struct testcase_t pbsys_status_tests[];
+extern struct testcase_t pbsys_hmi_paging_tests[];
 static struct testgroup_t test_groups[] = {
     { "drv/bluetooth/", pbdrv_bluetooth_btstack_tests },
     { "drv/pwm/", pbdrv_pwm_tests },
@@ -127,6 +128,7 @@ static struct testgroup_t test_groups[] = {
     { "src/util/", pbio_util_tests, },
     { "sys/bluetooth/", pbdrv_bluetooth_tests, },
     { "sys/status/", pbsys_status_tests, },
+    { "sys/hmi_paging/", pbsys_hmi_paging_tests, },
     END_OF_GROUPS
 };
 
