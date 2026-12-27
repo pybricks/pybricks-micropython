@@ -38,6 +38,8 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
 
     bool have_fmt = false;
     uint16_t channels = 0;
+    uint16_t format = 0;
+    uint16_t bits = 0;
     const uint8_t *pos = data + 12;
     const uint8_t *end = data + size;
 
@@ -53,11 +55,11 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
             if (chunk_size < 16) {
                 return PBIO_ERROR_INVALID_ARG;
             }
-            info->format = get16(body);
+            format = get16(body);
             channels = get16(body + 2);
             info->sample_rate = get32(body + 4);
             info->block_align = get16(body + 12);
-            info->bits_per_sample = get16(body + 14);
+            bits = get16(body + 14);
             have_fmt = true;
         } else if (!memcmp(pos, "data", 4)) {
             if (!have_fmt || channels != 1 ||
@@ -66,15 +68,16 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
             }
             info->samples = body;
             info->data_size = chunk_size;
+            info->format = format;
+            info->bits_per_sample = bits;
 
-            if (info->format == PBIO_WAV_FORMAT_PCM &&
-                (info->bits_per_sample == 8 || info->bits_per_sample == 16)) {
+            if (format == PBIO_WAV_FORMAT_PCM && (bits == 8 || bits == 16)) {
                 info->block_align = 0;
                 info->num_samples = chunk_size / (info->bits_per_sample / 8);
                 return PBIO_SUCCESS;
             }
 
-            if (info->format == PBIO_WAV_FORMAT_IMA_ADPCM && info->bits_per_sample == 4 &&
+            if (format == PBIO_WAV_FORMAT_IMA_ADPCM && bits == 4 &&
                 info->block_align > 4) {
                 // Each block: 4-byte header holding the first sample, then
                 // two samples per byte. A trailing partial block counts too.

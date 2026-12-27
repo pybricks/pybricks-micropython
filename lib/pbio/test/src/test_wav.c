@@ -120,6 +120,11 @@ static void test_wav_rejects(void *env) {
     // missing data chunk: rename it
     memcpy(buf + size - 4 - 8, "junk", 4);
     tt_want_int_op(pbio_wav_parse(buf, size, &info), ==, PBIO_ERROR_INVALID_ARG);
+    // format tags that alias supported ones when truncated to 8 bits
+    size = make_wav(buf, 0x0101, 1, 8000, 1, 8, 0, samples, 4);
+    tt_want_int_op(pbio_wav_parse(buf, size, &info), ==, PBIO_ERROR_INVALID_ARG);
+    size = make_wav(buf, 0x0111, 1, 8000, 1, 4, 0, samples, 4);
+    tt_want_int_op(pbio_wav_parse(buf, size, &info), ==, PBIO_ERROR_INVALID_ARG);
     // not RIFF / not WAVE
     size = make_wav(buf, 1, 1, 8000, 1, 8, 0, samples, 4);
     memcpy(buf, "RIFX", 4);
