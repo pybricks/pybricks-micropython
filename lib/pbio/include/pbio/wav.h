@@ -57,6 +57,8 @@ typedef struct {
 
 pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t *info);
 
+pbio_error_t pbio_wav_parse_header(const uint8_t *data, uint32_t available, pbio_wav_info_t *info, uint32_t *data_offset);
+
 void pbio_wav_adpcm_init(pbio_wav_adpcm_t *dec, const pbio_wav_info_t *info);
 
 uint32_t pbio_wav_adpcm_decode(pbio_wav_adpcm_t *dec, int16_t *out, uint32_t max_samples);

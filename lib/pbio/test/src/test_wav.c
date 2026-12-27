@@ -170,7 +170,34 @@ static void test_wav_ima_adpcm(void *env) {
     tt_want_int_op(pbio_wav_adpcm_decode(&dec, out, 16), ==, 0);
 }
 
+static void test_wav_header_streaming(void *env) {
+    // Header plus only 10 of 1000 data bytes available.
+    static uint8_t samples[1000];
+    uint32_t size = make_wav(buf, 1, 1, 8000, 1, 8, 0, samples, 1000);
+    (void)size;
+    pbio_wav_info_t info;
+    uint32_t data_offset = 0;
+    tt_want_int_op(pbio_wav_parse_header(buf, 44 + 10, &info, &data_offset), ==, PBIO_SUCCESS);
+    tt_want_int_op(info.num_samples, ==, 1000);
+    tt_want_int_op(info.data_size, ==, 1000);
+    tt_want_int_op(data_offset, ==, 44);
+    tt_want(info.samples == NULL);
+}
+
+static void test_wav_header_needs_fmt(void *env) {
+    static uint8_t samples[4];
+    make_wav(buf, 1, 1, 8000, 1, 8, 0, samples, 4);
+    pbio_wav_info_t info;
+    uint32_t data_offset;
+    tt_want_int_op(pbio_wav_parse_header(buf, 20, &info, &data_offset), ==, PBIO_ERROR_INVALID_ARG);
+    // Unsupported formats are still rejected.
+    make_wav(buf, 1, 2, 8000, 2, 8, 0, samples, 4);
+    tt_want_int_op(pbio_wav_parse_header(buf, 48, &info, &data_offset), ==, PBIO_ERROR_INVALID_ARG);
+}
+
 struct testcase_t pbio_wav_tests[] = {
+    PBIO_TEST(test_wav_header_streaming),
+    PBIO_TEST(test_wav_header_needs_fmt),
     PBIO_TEST(test_wav_8bit_8k),
     PBIO_TEST(test_wav_16bit_22k_with_list_chunk),
     PBIO_TEST(test_wav_rejects),

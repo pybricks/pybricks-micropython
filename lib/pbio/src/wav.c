@@ -30,7 +30,8 @@ static uint32_t get32(const uint8_t *p) {
  * @return             ::PBIO_SUCCESS or ::PBIO_ERROR_INVALID_ARG if the file
  *                     is corrupt or not supported.
  */
-pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t *info) {
+static pbio_error_t pbio_wav_parse_internal(const uint8_t *data, uint32_t size, pbio_wav_info_t *info,
+    uint32_t *data_offset, bool streaming) {
 
     if (size < 44 || memcmp(data, "RIFF", 4) || memcmp(data + 8, "WAVE", 4)) {
         return PBIO_ERROR_INVALID_ARG;
@@ -47,7 +48,9 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
         uint32_t chunk_size = get32(pos + 4);
         const uint8_t *body = pos + 8;
 
-        if (chunk_size > (uint32_t)(end - body)) {
+        bool is_data = !memcmp(pos, "data", 4);
+        // When streaming, only the start of the data chunk is available.
+        if (chunk_size > (uint32_t)(end - body) && !(streaming && is_data)) {
             return PBIO_ERROR_INVALID_ARG;
         }
 
@@ -61,13 +64,16 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
             info->block_align = get16(body + 12);
             bits = get16(body + 14);
             have_fmt = true;
-        } else if (!memcmp(pos, "data", 4)) {
+        } else if (is_data) {
             if (!have_fmt || channels != 1 ||
                 info->sample_rate < PBIO_WAV_MIN_RATE || info->sample_rate > PBIO_WAV_MAX_RATE) {
                 return PBIO_ERROR_INVALID_ARG;
             }
-            info->samples = body;
+            info->samples = streaming ? NULL : body;
             info->data_size = chunk_size;
+            if (data_offset) {
+                *data_offset = body - data;
+            }
             info->format = format;
             info->bits_per_sample = bits;
 
@@ -100,6 +106,24 @@ pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t 
     }
 
     return PBIO_ERROR_INVALID_ARG;
+}
+
+pbio_error_t pbio_wav_parse(const uint8_t *data, uint32_t size, pbio_wav_info_t *info) {
+    return pbio_wav_parse_internal(data, size, info, NULL, false);
+}
+
+/**
+ * Parses the header of a WAV file of which only the start is available
+ * (for streaming from a file).
+ *
+ * @param [in]  data         Start of the file.
+ * @param [in]  available    Number of bytes in @p data.
+ * @param [out] info         Format and size; info->samples is NULL.
+ * @param [out] data_offset  Offset of the sample data in the file.
+ * @return                   ::PBIO_SUCCESS or ::PBIO_ERROR_INVALID_ARG.
+ */
+pbio_error_t pbio_wav_parse_header(const uint8_t *data, uint32_t available, pbio_wav_info_t *info, uint32_t *data_offset) {
+    return pbio_wav_parse_internal(data, available, info, data_offset, true);
 }
 
 static const int8_t ima_index_table[16] = {
