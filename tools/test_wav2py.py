@@ -146,8 +146,8 @@ def test_no_normalize_keeps_level(tmp_path):
 
 
 def test_loud_raises_average_level(tmp_path):
-    # Speech-like signal: short loud bursts, mostly quiet. --loud must raise
-    # the RMS level clearly while staying within full scale.
+    # Speech-like signal: short loud bursts, mostly quiet. --loud must make
+    # the quiet parts clearly louder while staying within full scale.
     src = tmp_path / "sprache.wav"
     frames = []
     for i in range(16000):
@@ -159,12 +159,63 @@ def test_loud_raises_average_level(tmp_path):
         w.setframerate(16000)
         w.writeframes(b"".join(frames))
 
-    def rms(mod):
+    def quiet_level(mod):
+        # RMS in the second half of each quiet section (after the release),
+        # plus the overall peak.
         _, data = parse_fmt(mod.SPRACHE)
         v = decoded_pcm8(data)
-        return (sum(x * x for x in v) / len(v)) ** 0.5, max(abs(x) for x in v)
+        quiet = [x for i, x in enumerate(v) if (i // 800) % 8 >= 5]
+        return (sum(x * x for x in quiet) / len(quiet)) ** 0.5, max(abs(x) for x in v)
 
-    normal_rms, _ = rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm"))
-    loud_rms, loud_peak = rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--loud"))
-    assert loud_rms >= 2 * normal_rms
+    normal_quiet, _ = quiet_level(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm"))
+    loud_quiet, loud_peak = quiet_level(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--loud"))
+    assert loud_quiet >= 3 * normal_quiet
     assert loud_peak <= 127
+
+
+import pytest
+
+
+@pytest.mark.parametrize("level", [3000, 29000])
+def test_loud_does_not_distort_steady_tone(tmp_path, level):
+    # A steady quiet tone must come out of --loud as a clean (louder) tone:
+    # the gain may not follow the waveform itself. Compare against a fitted
+    # pure sine of the same frequency; the residual must be small.
+    rate, freq = 16000, 200
+    src = tmp_path / "ton.wav"
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(rate)
+        w.writeframes(b"".join(struct.pack("<h", int(level * math.sin(2 * math.pi * freq * i / rate))) for i in range(rate)))
+    mod = run_tool(tmp_path, src, "--rate", rate, "--no-adpcm", "--loud")
+    _, data = parse_fmt(mod.TON)
+    v = decoded_pcm8(data)[rate // 2 :]  # skip the attack phase
+    s = [math.sin(2 * math.pi * freq * (i + rate // 2) / rate) for i in range(len(v))]
+    amp = sum(a * b for a, b in zip(v, s)) / sum(b * b for b in s)
+    residual = (sum((a - amp * b) ** 2 for a, b in zip(v, s)) / len(v)) ** 0.5
+    assert residual / abs(amp) < 0.02
+
+
+def test_max_is_louder_than_loud(tmp_path):
+    # --max trades distortion for loudness: quiet parts end up louder than
+    # with --loud.
+    src = tmp_path / "sprache.wav"
+    frames = []
+    for i in range(16000):
+        amp = 30000 if (i // 800) % 8 == 0 else 3000
+        frames.append(struct.pack("<h", int(amp * math.sin(2 * math.pi * 300 * i / 16000))))
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"".join(frames))
+
+    def overall_rms(mod):
+        _, data = parse_fmt(mod.SPRACHE)
+        v = decoded_pcm8(data)
+        return (sum(x * x for x in v) / len(v)) ** 0.5
+
+    loud = overall_rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--loud"))
+    maximum = overall_rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--max"))
+    assert maximum >= 1.3 * loud

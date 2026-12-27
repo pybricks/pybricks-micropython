@@ -85,13 +85,33 @@ def normalize(samples, peak=0.97):
     return [v * gain for v in samples]
 
 
-def compress(samples, rate, max_gain=8.0):
+def compress(samples, rate, max_gain=4.0, target=0.9):
     """Makes quiet parts louder, like a radio compressor.
 
-    An envelope follower (instant attack, 50 ms release) sets a gain that
-    brings the envelope towards full scale, limited to `max_gain` so that
-    background noise is not boosted too much. A soft limiter then keeps the
-    result within full scale.
+    A peak envelope follower (5 ms attack, 100 ms release) sets a gain that
+    brings the envelope to `target`, limited to `max_gain` so background
+    noise is not boosted too much. The slow envelope keeps the gain constant
+    within each waveform period, so the sound is not distorted. Short
+    overshoots during the attack are clipped.
+    """
+    attack = math.exp(-1 / (0.005 * rate))
+    release = math.exp(-1 / (0.1 * rate))
+    env = 0.0
+    out = []
+    for v in samples:
+        a = abs(v)
+        coeff = attack if a > env else release
+        env = coeff * env + (1 - coeff) * a
+        gain = min(max_gain, target / env) if env > 1e-6 else max_gain
+        out.append(max(-1.0, min(1.0, v * gain)))
+    return out
+
+
+def maximize(samples, rate, max_gain=8.0):
+    """Makes the sound as loud as possible, accepting audible distortion.
+
+    Fast envelope follower (instant attack, 50 ms release) with up to
+    `max_gain` and a soft limiter (tanh) that saturates loud parts.
     """
     release = math.exp(-1 / (0.05 * rate))
     env = 0.0
@@ -175,6 +195,7 @@ def main():
     parser.add_argument("--no-adpcm", dest="adpcm", action="store_false", help="store 8-bit PCM instead of IMA-ADPCM")
     parser.add_argument("--no-normalize", dest="normalize", action="store_false", help="keep the original level instead of raising it to full scale")
     parser.add_argument("--loud", action="store_true", help="compress the sound so quiet parts get louder (good for speech)")
+    parser.add_argument("--max", action="store_true", help="as loud as possible; distorts noticeably")
     args = parser.parse_args()
 
     if not 8000 <= args.rate <= 22050:
@@ -184,9 +205,11 @@ def main():
     for path in args.files:
         rate, samples = read_mono(path)
         samples = resample(samples, rate, args.rate)
-        if args.loud:
+        if args.max:
+            samples = maximize(samples, args.rate)
+        elif args.loud:
             samples = compress(samples, args.rate)
-        if args.normalize or args.loud:
+        if args.normalize or args.loud or args.max:
             samples = normalize(samples)
         wav = make_wav(args.rate, samples, args.adpcm)
         lines.append(f"\n{constant_name(path)} = {wav!r}\n")
