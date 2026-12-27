@@ -74,7 +74,7 @@ def test_adpcm_decodes_back_to_tone(tmp_path):
     # signal is close to the original 440 Hz tone.
     src = tmp_path / "ton.wav"
     make_input(src, rate=16000, channels=1)
-    mod = run_tool(tmp_path, src, "--rate", 16000)
+    mod = run_tool(tmp_path, src, "--rate", 16000, "--no-normalize")
     _, data = parse_fmt(mod.TON)
     decoded = reference_ima_decode_block(data[:256])
     expected = [16000 * math.sin(2 * math.pi * 440 * i / 16000) for i in range(len(decoded))]
@@ -114,3 +114,57 @@ def reference_ima_decode_block(block):
             index = max(0, min(88, index + INDEX[nib]))
             out.append(pred)
     return out
+
+
+def decoded_pcm8(data):
+    return [b - 128 for b in data]
+
+
+def test_normalize_by_default(tmp_path):
+    # A quiet input (peak ~ -14 dBFS) is raised to near full scale.
+    src = tmp_path / "leise.wav"
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"".join(struct.pack("<h", int(6500 * math.sin(2 * math.pi * 440 * i / 16000))) for i in range(8000)))
+    mod = run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm")
+    _, data = parse_fmt(mod.LEISE)
+    assert max(abs(v) for v in decoded_pcm8(data)) >= 120
+
+
+def test_no_normalize_keeps_level(tmp_path):
+    src = tmp_path / "leise.wav"
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"".join(struct.pack("<h", int(6500 * math.sin(2 * math.pi * 440 * i / 16000))) for i in range(8000)))
+    mod = run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--no-normalize")
+    _, data = parse_fmt(mod.LEISE)
+    assert 20 <= max(abs(v) for v in decoded_pcm8(data)) <= 30
+
+
+def test_loud_raises_average_level(tmp_path):
+    # Speech-like signal: short loud bursts, mostly quiet. --loud must raise
+    # the RMS level clearly while staying within full scale.
+    src = tmp_path / "sprache.wav"
+    frames = []
+    for i in range(16000):
+        amp = 30000 if (i // 800) % 8 == 0 else 3000
+        frames.append(struct.pack("<h", int(amp * math.sin(2 * math.pi * 300 * i / 16000))))
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(b"".join(frames))
+
+    def rms(mod):
+        _, data = parse_fmt(mod.SPRACHE)
+        v = decoded_pcm8(data)
+        return (sum(x * x for x in v) / len(v)) ** 0.5, max(abs(x) for x in v)
+
+    normal_rms, _ = rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm"))
+    loud_rms, loud_peak = rms(run_tool(tmp_path, src, "--rate", 16000, "--no-adpcm", "--loud"))
+    assert loud_rms >= 2 * normal_rms
+    assert loud_peak <= 127
