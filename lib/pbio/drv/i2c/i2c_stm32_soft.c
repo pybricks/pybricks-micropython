@@ -83,7 +83,6 @@ struct _pbdrv_i2c_dev_t {
     /** Pin roles, selectable at runtime. */
     const pbdrv_gpio_t *sda;
     const pbdrv_gpio_t *scl;
-    volatile bool is_busy;
     /** Final status of last transaction, one of I2C_STAT_*. */
     volatile uint8_t status;
     /** Status to report after the stop condition completes. */
@@ -112,6 +111,21 @@ struct _pbdrv_i2c_dev_t {
 };
 
 static pbdrv_i2c_dev_t i2c_devs[PBDRV_CONFIG_I2C_STM32_SOFT_NUM_DEV];
+
+/**
+ * Bit i is set while bus i is busy, so the timer interrupt only visits busy
+ * buses. Set from thread context with interrupts disabled, and cleared by
+ * the timer interrupt when the transaction ends.
+ */
+static volatile uint32_t i2c_busy_mask;
+
+static uint32_t i2c_busy_bit(pbdrv_i2c_dev_t *dev) {
+    return 1u << (dev - i2c_devs);
+}
+
+static bool i2c_is_busy(pbdrv_i2c_dev_t *dev) {
+    return i2c_busy_mask & i2c_busy_bit(dev);
+}
 
 pbio_error_t pbdrv_i2c_get_instance(uint8_t id, pbdrv_i2c_dev_t **i2c_dev) {
     if (id >= PBDRV_CONFIG_I2C_STM32_SOFT_NUM_DEV) {
@@ -184,7 +198,7 @@ static void i2c_finish(pbdrv_i2c_dev_t *dev, uint8_t status) {
     debug_pr("i2c fin: stat=%u stage=%u is_addr=%u byte=%u bit=%u\n",
         status, dev->stage, dev->is_addr, dev->byte_idx, dev->bit);
     dev->status = status;
-    dev->is_busy = false;
+    i2c_busy_mask &= ~i2c_busy_bit(dev);
     pbio_os_request_poll();
 }
 
@@ -519,18 +533,16 @@ void pbdrv_i2c_stm32_soft_handle_timer_irq(void) {
     TIM_TypeDef *tim = pbdrv_i2c_stm32_soft_platform_data.tim;
     tim->SR = 0;
 
-    bool any_busy = false;
-    for (int i = 0; i < PBDRV_CONFIG_I2C_STM32_SOFT_NUM_DEV; i++) {
-        pbdrv_i2c_dev_t *dev = &i2c_devs[i];
-        if (dev->is_busy) {
-            i2c_soft_tick(dev);
-            any_busy |= dev->is_busy;
-        }
+    uint32_t mask = i2c_busy_mask;
+    while (mask) {
+        int i = __builtin_ctz(mask);
+        mask &= mask - 1;
+        i2c_soft_tick(&i2c_devs[i]);
     }
 
     // The timer is shared by all buses, so only stop it once all are idle.
     // The next transaction restarts it with i2c_timer_start.
-    if (!any_busy) {
+    if (!i2c_busy_mask) {
         tim->CR1 &= ~TIM_CR1_CEN;
     }
 }
@@ -612,7 +624,7 @@ pbio_error_t pbdrv_i2c_write_then_read(
         return PBIO_ERROR_INVALID_ARG;
     }
 
-    if (i2c_dev->is_busy) {
+    if (i2c_is_busy(i2c_dev)) {
         return PBIO_ERROR_BUSY;
     }
 
@@ -647,10 +659,17 @@ pbio_error_t pbdrv_i2c_write_then_read(
             i2c_pin_read(i2c_dev->sda), i2c_pin_read(i2c_dev->scl));
 
         // Compiler barrier: the engine state above is not volatile, so without
-        // this the compiler could reorder it past the is_busy store, and the
+        // this the compiler could reorder it past the busy mask store, and the
         // ISR could run with stale state.
         __asm volatile ("" ::: "memory");
-        i2c_dev->is_busy = true;
+
+        // The ISR clears bits of other buses, so set ours atomically.
+        {
+            uint32_t primask = __get_PRIMASK();
+            __disable_irq();
+            i2c_busy_mask |= i2c_busy_bit(i2c_dev);
+            __set_PRIMASK(primask);
+        }
         i2c_timer_start();
 
         // Always yield at least once. Callers expect the first call to yield,
@@ -658,7 +677,7 @@ pbio_error_t pbdrv_i2c_write_then_read(
         PBIO_OS_AWAIT_ONCE(state);
 
         // Wait for transfer to finish
-        PBIO_OS_AWAIT_WHILE(state, i2c_dev->is_busy);
+        PBIO_OS_AWAIT_WHILE(state, i2c_is_busy(i2c_dev));
 
         // Buffer was detached while busy, so the result is lost.
         if (!i2c_dev->buffer) {
