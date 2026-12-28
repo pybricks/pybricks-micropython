@@ -33,7 +33,9 @@ UBOOT_LOAD_SIZE = 0x100000
 EXTRA_OFFSET = UIMAGE_OFFSET + UBOOT_LOAD_SIZE
 EXTRA_MAGIC = b"PBXD"
 EXTRA_VERSION = 1
-EXTRA_MAX_SIZE = 0xA00000 - EXTRA_OFFSET  # user storage starts at 10 MiB
+# Must match PBDRV_CONFIG_BLOCK_DEVICE_EV3_EXTRA_MAX_SIZE: the firmware loads
+# at most this much into RAM.
+EXTRA_MAX_SIZE = 3 * 1024 * 1024
 
 
 def make_extra(blobs: list) -> bytes:
@@ -64,6 +66,11 @@ def make_firmware(uboot_blob: bytes, uimage_blob: bytes, extra_blob: bytes = b""
             file=sys.stderr,
         )
         exit(1)
+
+    # Without extra data, store an empty header so that older extra data in
+    # flash (e.g. from a previous firmware) is not used.
+    if not extra_blob:
+        extra_blob = make_extra([])
 
     if extra_blob:
         if len(extra_blob) > EXTRA_MAX_SIZE:

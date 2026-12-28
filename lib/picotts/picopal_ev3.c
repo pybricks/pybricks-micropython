@@ -194,7 +194,8 @@ float sqrtf(float);
 float expf(float);
 
 // Pico calls these libm functions directly. The firmware only has the
-// single precision versions, which are accurate enough here.
+// single precision versions, which are accurate enough here. The build
+// renames them (-Dsqrt=pb_picotts_sqrt, -Dexp=pb_picotts_exp) for Pico only.
 double sqrt(double x) {
     return sqrtf((float)x);
 }

@@ -745,7 +745,10 @@ PICOTTS_SRC_C = $(patsubst $(PBTOP)/%,%,$(wildcard $(PBTOP)/lib/picotts/*.c))
 OBJ += $(addprefix $(BUILD)/, $(PICOTTS_SRC_C:.c=.o))
 # Third-party code: own C standard, no warnings, no LTO (avoids link-time
 # warnings in Pico being treated as errors).
-$(BUILD)/lib/picotts/%.o: CFLAGS += -I$(PBTOP)/lib/picotts/compat -std=gnu99 -w -Wno-error -fno-lto
+# Pico's sqrt/exp calls go to single precision wrappers in picopal_ev3.c,
+# renamed so they do not replace libm for the rest of the firmware.
+$(BUILD)/lib/picotts/%.o: CFLAGS += -I$(PBTOP)/lib/picotts/compat -std=gnu99 -w -Wno-error -fno-lto \
+	-Dsqrt=pb_picotts_sqrt -Dexp=pb_picotts_exp
 CFLAGS += -DPB_LIB_PICOTTS=1 -I$(PBTOP)/lib/picotts
 # Speech data (Pico voices) is stored after the firmware when building with
 # PB_SPEECH_DATA=1. It is downloaded and verified on first use; without it,

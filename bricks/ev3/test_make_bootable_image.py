@@ -18,10 +18,10 @@ def test_rejects_uimage_over_1mib():
         mbi.make_firmware(UBOOT, b"\0" * (0x100000 + 1))
 
 
-def test_no_extra_same_as_before():
+def test_uimage_placement():
     image = mbi.make_firmware(UBOOT, b"E" * 1000)
-    assert len(image) == 0x80000  # 0x50000 + 1000 rounded up to 256 KiB
     assert image[0x50000:0x50000 + 4] == b"EEEE"
+    assert len(image) % (256 * 1024) == 0
 
 
 def test_extra_layout():
@@ -36,3 +36,16 @@ def test_extra_layout():
     image = mbi.make_firmware(UBOOT, b"E" * 1000, extra)
     assert image[0x150000:0x150000 + len(extra)] == extra
     assert len(image) % (256 * 1024) == 0
+
+
+def test_rejects_extra_over_firmware_buffer():
+    # The firmware loads at most 3 MiB of extra data into RAM.
+    with pytest.raises(SystemExit):
+        mbi.make_firmware(UBOOT, b"E" * 1000, b"X" * (3 * 1024 * 1024 + 1))
+
+
+def test_no_extra_writes_empty_marker():
+    # Without extra data, an empty header replaces any older data in flash.
+    image = mbi.make_firmware(UBOOT, b"E" * 1000)
+    magic, version, count = struct.unpack("<4sII", image[0x150000:0x15000C])
+    assert (magic, version, count) == (b"PBXD", 1, 0)
