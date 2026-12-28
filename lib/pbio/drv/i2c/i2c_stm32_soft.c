@@ -276,9 +276,9 @@ static void i2c_next_after_write(pbdrv_i2c_dev_t *dev) {
 /**
  * Advances the bus state machine by one quarter-bit phase.
  *
- * Each bit, start and stop takes four phases, one per tick. SCL is released
- * in phase 1 and awaited in phase 2. If the device stretches the clock,
- * phase 2 repeats until SCL actually reads high.
+ * Each bit and stop takes four phases, one per tick, and a start takes six.
+ * SCL is released in phase 1 and awaited in phase 2. If the device stretches
+ * the clock, phase 2 repeats until SCL actually reads high.
  */
 static void i2c_soft_tick(pbdrv_i2c_dev_t *dev) {
 
@@ -289,24 +289,29 @@ static void i2c_soft_tick(pbdrv_i2c_dev_t *dev) {
 
         // Start: SDA high, SCL high, SDA low, SCL low.
         //
-        // From an idle bus, both lines are already high, so phases 0 and 1
+        // SDA falls a tick after SCL reads high, and SCL falls two ticks
+        // after that. This gives the setup time (4.7 us) and hold time
+        // (4.0 us) the standard requires at 100 kHz, with margin for slow
+        // edges and interrupt latency.
+        //
+        // From an idle bus, both lines are already high, so phases 0 to 2
         // change nothing:
         //
-        //     phase  0     1     2     3
-        //            |     |     |     |
-        //     SCL  ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\___
-        //     SDA  ¯¯¯¯¯¯¯¯¯¯¯¯¯¯\_________
-        //                        ^ start
+        //     phase  0     1     2     3     4     5
+        //            |     |     |     |     |     |
+        //     SCL  ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\___
+        //     SDA  ¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\_________________
+        //                              ^ start
         //
         // After the device's ACK to the last written byte, SCL is low and
         // SDA may be either: the device releases its ACK some time after SCL
         // falls. This is a repeated start:
         //
-        //     phase  0     1     2     3
-        //            |     |     |     |
-        //     SCL  ________/¯¯¯¯¯¯¯¯¯¯¯\___
-        //     SDA  ==X¯¯¯¯¯¯¯¯¯¯¯¯\_________
-        //                        ^ repeated start
+        //     phase  0     1     2     3     4     5
+        //            |     |     |     |     |     |
+        //     SCL  ________/¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\___
+        //     SDA  ==X¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯¯\_________________
+        //                              ^ repeated start
         case I2C_STAGE_START:
             switch (dev->phase) {
                 case 0:
@@ -325,11 +330,19 @@ static void i2c_soft_tick(pbdrv_i2c_dev_t *dev) {
                     if (i2c_await_scl_high(dev)) {
                         return;
                     }
-                    // SDA falls while SCL is high: this is the start condition.
-                    i2c_pin_low(sda);
+                    // Keep SCL high for another tick before the start.
                     dev->phase = 3;
                     return;
                 case 3:
+                    // SDA falls while SCL is high: this is the start condition.
+                    i2c_pin_low(sda);
+                    dev->phase = 4;
+                    return;
+                case 4:
+                    // Hold the start for another tick.
+                    dev->phase = 5;
+                    return;
+                case 5:
                     // Pull SCL low, ready for the first bit.
                     i2c_pin_low(scl);
                     // Send the address byte next.
