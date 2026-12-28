@@ -653,6 +653,10 @@ pbio_error_t pbdrv_i2c_write_then_read(
         i2c_dev->is_busy = true;
         i2c_timer_start();
 
+        // Always yield at least once. Callers expect the first call to yield,
+        // but the transfer may already be done.
+        PBIO_OS_AWAIT_ONCE(state);
+
         // Wait for transfer to finish
         PBIO_OS_AWAIT_WHILE(state, i2c_dev->is_busy);
 

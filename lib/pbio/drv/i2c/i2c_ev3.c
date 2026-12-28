@@ -170,6 +170,10 @@ pbio_error_t pbdrv_i2c_write_then_read(
             PBDRV_RPROC_EV3_PRU1_I2C_CMD_START | (nxt_quirk ? PBDRV_RPROC_EV3_PRU1_I2C_CMD_NXT_QUIRK : 0)
             );
 
+        // Always yield at least once. Callers expect the first call to yield,
+        // but the transfer may already be done.
+        PBIO_OS_AWAIT_ONCE(state);
+
         // Wait for transfer to finish
         PBIO_OS_AWAIT_WHILE(state, i2c_dev->is_busy);
 

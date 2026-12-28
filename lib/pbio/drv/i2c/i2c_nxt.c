@@ -175,6 +175,10 @@ pbio_error_t pbdrv_i2c_write_then_read(
         return PBIO_ERROR_FAILED;
     }
 
+    // Always yield at least once. Callers expect the first call to yield,
+    // but the transfer may already be done.
+    PBIO_OS_AWAIT_ONCE(state);
+
     pbio_os_timer_set(&timer, PBDRV_I2C_NXT_TIMEOUT_MS);
     PBIO_OS_AWAIT_UNTIL(state, !nx_i2c_busy(i2c_dev->port_index) || pbio_os_timer_is_expired(&timer));
 

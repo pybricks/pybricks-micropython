@@ -64,11 +64,16 @@ void pbdrv_i2c_release_port(pbdrv_i2c_dev_t *i2c_dev);
  * "repeated start"), so the bus is not released in between. Many devices
  * rely on this to read from the register just selected by the write.
  *
+ * Arguments are checked and \p wdata is copied on the first call, which always
+ * yields, even if the transfer completes right away. Callers may therefore
+ * pass null for \p wdata on subsequent calls.
+ *
  * @param [in]  state       Protothread state for async operation.
  * @param [in]  i2c_dev     The I2C device.
  * @param [in]  dev_addr    I2C device address (unshifted).
  * @param [in]  wdata       Data to be sent to the device.
- *                          Can be null if \p wlen is 0.
+ *                          Can be null if \p wlen is 0, and on calls after
+ *                          the first.
  * @param [in]  wlen        Number of bytes to write.
  * @param [out] rdata       Pointer to data read from the device. Only valid
  *                          immediately on successful completion and if
