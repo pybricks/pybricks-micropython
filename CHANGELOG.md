@@ -4,7 +4,9 @@
 
 ## [Unreleased]
 
-[Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b2...HEAD
+[Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b3...HEAD
+
+## [4.2.0b3] - 2026-12-28
 
 ### Added
 - Added `pybricks.pupdevices.TiltSensor.up()`.
@@ -16,6 +18,8 @@
 - Fixed Powered Up Color Sensor briefly returning to color mode when initializing.
 - Fixed the clock sometimes jumping by one millisecond and back on EV3.
 - Fixed live NXT screen preview pixels.
+
+[4.2.0b3]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b2...v4.2.0b3
 
 ## [4.2.0b2] - 2026-11-27
 
