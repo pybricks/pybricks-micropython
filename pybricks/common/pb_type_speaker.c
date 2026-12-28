@@ -19,6 +19,9 @@
 #include <pbsys/audio.h>
 #if PB_LIB_PICOTTS
 #include <pbio/sound_gain.h>
+#ifndef PB_SPEECH_DEFAULT_LANGUAGE
+#define PB_SPEECH_DEFAULT_LANGUAGE "en"
+#endif
 #include "pb_picotts.h"
 #endif
 
@@ -97,7 +100,9 @@ static mp_obj_t pb_type_Speaker_make_new(const mp_obj_type_t *type, size_t n_arg
     self->file_data = mp_const_none;
     #endif
     #if PB_LIB_PICOTTS
-    self->speech_language = PB_PICOTTS_LANG_DE;
+    if (!pb_picotts_lang_from_code(PB_SPEECH_DEFAULT_LANGUAGE, &self->speech_language)) {
+        self->speech_language = PB_PICOTTS_LANG_EN;
+    }
     self->speech_speed = 175;
     self->speech_pitch = 50;
     #endif
@@ -578,13 +583,8 @@ static mp_obj_t pb_type_Speaker_set_speech_options(size_t n_args, const mp_obj_t
         PB_ARG_DEFAULT_NONE(pitch));
 
     if (language_in != mp_const_none) {
-        const char *lang = mp_obj_str_get_str(language_in);
-        if (!strcmp(lang, "de")) {
-            self->speech_language = PB_PICOTTS_LANG_DE;
-        } else if (!strcmp(lang, "en")) {
-            self->speech_language = PB_PICOTTS_LANG_EN;
-        } else {
-            mp_raise_ValueError(MP_ERROR_TEXT("language must be 'de' or 'en'"));
+        if (!pb_picotts_lang_from_code(mp_obj_str_get_str(language_in), &self->speech_language)) {
+            mp_raise_ValueError(MP_ERROR_TEXT("unsupported language"));
         }
     }
     if (voice_in != mp_const_none) {

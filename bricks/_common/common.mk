@@ -747,13 +747,23 @@ OBJ += $(addprefix $(BUILD)/, $(PICOTTS_SRC_C:.c=.o))
 # warnings in Pico being treated as errors).
 $(BUILD)/lib/picotts/%.o: CFLAGS += -I$(PBTOP)/lib/picotts/compat -std=gnu99 -w -Wno-error -fno-lto
 CFLAGS += -DPB_LIB_PICOTTS=1 -I$(PBTOP)/lib/picotts
-# Speech data stored after the firmware. The order must match picopal_ev3.c.
+# Speech data (Pico voices) is stored after the firmware when building with
+# PB_SPEECH_DATA=1. It is downloaded and verified on first use; without it,
+# speaker.say() raises an error. The order must match the voice table in
+# lib/picotts/pb_picotts.c (two files per language).
+ifeq ($(PB_SPEECH_DATA),1)
 EV3_EXTRA_FILES = $(addprefix $(PBTOP)/lib/picotts/lang/,\
-	de-DE_ta.bin \
-	de-DE_gl0_sg.bin \
 	en-GB_ta.bin \
 	en-GB_kh0_sg.bin \
+	de-DE_ta.bin \
+	de-DE_gl0_sg.bin \
 	)
+$(PBTOP)/lib/picotts/lang/%.bin:
+	$(Q)$(PYTHON) $(PBTOP)/lib/picotts/lang/fetch.py $@
+endif
+ifdef PB_SPEECH_DEFAULT_LANGUAGE
+CFLAGS += -DPB_SPEECH_DEFAULT_LANGUAGE='"$(PB_SPEECH_DEFAULT_LANGUAGE)"'
+endif
 endif
 
 ifeq ($(PB_LIB_FATFS),1)

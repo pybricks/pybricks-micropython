@@ -17,19 +17,8 @@
 
 #include <pbdrv/block_device.h>
 
-typedef struct {
-    const char *name;
-    // Index of the blob given to make_bootable_image.py --extra.
-    uint32_t blob;
-} pb_picotts_resource_t;
+#include "pb_picotts.h"
 
-// Must match the order of EV3_EXTRA_FILES in bricks/_common/common.mk.
-static const pb_picotts_resource_t resources[] = {
-    { "de-DE_ta.bin", 0 },
-    { "de-DE_gl0_sg.bin", 1 },
-    { "en-GB_ta.bin", 2 },
-    { "en-GB_kh0_sg.bin", 3 },
-};
 
 typedef struct {
     const uint8_t *data;
@@ -255,20 +244,16 @@ picopal_File picopal_fopen(picopal_char filename[], picopal_access_mode mode) {
         name = slash + 1;
         slash = strchr(name, '/');
     }
-    for (size_t r = 0; r < sizeof(resources) / sizeof(resources[0]); r++) {
-        if (strcmp(name, resources[r].name)) {
-            continue;
-        }
-        const uint8_t *data;
-        uint32_t size;
-        if (!pbdrv_block_device_get_extra(resources[r].blob, &data, &size)) {
-            return NULL;
-        }
-        for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
-            if (!files[i].in_use) {
-                files[i] = (pb_picotts_file_t) { .data = data, .size = size, .pos = 0, .in_use = true };
-                return (picopal_File)&files[i];
-            }
+    int blob = pb_picotts_blob_index(name);
+    const uint8_t *data;
+    uint32_t size;
+    if (blob < 0 || !pbdrv_block_device_get_extra(blob, &data, &size)) {
+        return NULL;
+    }
+    for (size_t i = 0; i < sizeof(files) / sizeof(files[0]); i++) {
+        if (!files[i].in_use) {
+            files[i] = (pb_picotts_file_t) { .data = data, .size = size, .pos = 0, .in_use = true };
+            return (picopal_File)&files[i];
         }
     }
     return NULL;

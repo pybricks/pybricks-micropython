@@ -18,10 +18,16 @@
 #define PB_PICOTTS_ERR_ABORTED (-5)
 
 typedef enum {
-    PB_PICOTTS_LANG_DE = 0,
-    PB_PICOTTS_LANG_EN = 1,
+    PB_PICOTTS_LANG_EN = 0,
+    PB_PICOTTS_LANG_DE = 1,
     PB_PICOTTS_LANG_NUM,
 } pb_picotts_lang_t;
+
+/** Finds a language by code ("en", "de"). */
+bool pb_picotts_lang_from_code(const char *code, pb_picotts_lang_t *lang);
+
+/** Index of the stored blob for a lingware file name, or -1. */
+int pb_picotts_blob_index(const char *file);
 
 /**
  * Synthesizes speech for @p text (UTF-8, may contain Pico markup) into @p out

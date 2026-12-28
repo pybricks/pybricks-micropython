@@ -16,14 +16,40 @@
 #define PB_PICOTTS_MEM_SIZE (8 * 1024 * 1024)
 static char pb_picotts_mem[PB_PICOTTS_MEM_SIZE] __attribute__((aligned(8), section(".bigbuf")));
 
+// Voices. The lingware files are the blobs stored after the firmware, two
+// per language in this order (see EV3_EXTRA_FILES in bricks/_common/common.mk).
+// To add a language: add a row here and its two files to EV3_EXTRA_FILES.
 static const struct {
+    const char *code;
     const char *voice;
     const char *ta;
     const char *sg;
 } languages[PB_PICOTTS_LANG_NUM] = {
-    [PB_PICOTTS_LANG_DE] = { "de", "de-DE_ta.bin", "de-DE_gl0_sg.bin" },
-    [PB_PICOTTS_LANG_EN] = { "en", "en-GB_ta.bin", "en-GB_kh0_sg.bin" },
+    [PB_PICOTTS_LANG_EN] = { "en", "en", "en-GB_ta.bin", "en-GB_kh0_sg.bin" },
+    [PB_PICOTTS_LANG_DE] = { "de", "de", "de-DE_ta.bin", "de-DE_gl0_sg.bin" },
 };
+
+int pb_picotts_blob_index(const char *file) {
+    for (int i = 0; i < PB_PICOTTS_LANG_NUM; i++) {
+        if (!strcmp(file, languages[i].ta)) {
+            return 2 * i;
+        }
+        if (!strcmp(file, languages[i].sg)) {
+            return 2 * i + 1;
+        }
+    }
+    return -1;
+}
+
+bool pb_picotts_lang_from_code(const char *code, pb_picotts_lang_t *lang) {
+    for (int i = 0; i < PB_PICOTTS_LANG_NUM; i++) {
+        if (!strcmp(code, languages[i].code)) {
+            *lang = (pb_picotts_lang_t)i;
+            return true;
+        }
+    }
+    return false;
+}
 
 static pico_System sys;
 static bool sys_ready;
