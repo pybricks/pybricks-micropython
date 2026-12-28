@@ -6,8 +6,15 @@
 
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b2...HEAD
 
+### Added
+- Added `pybricks.pupdevices.TiltSensor.up()`.
+
+### Changed
+- `pybricks.pupdevices.ColorSensor` no longer resets the mode when initializing.
+
 ### Fixed
 - Fixed Powered Up Color Sensor briefly returning to color mode when initializing.
+- Fixed live NXT screen preview pixels.
 
 ## [4.2.0b2] - 2026-11-27
 

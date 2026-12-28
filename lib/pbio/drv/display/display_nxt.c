@@ -437,10 +437,16 @@ pbsys_telemetry_error_t pbdrv_display_iterate_data(pbsys_telemetry_packet_t *tel
     }
 
     for (uint32_t i = 0; i < PBDRV_DISPLAY_TELEMETRY_CHUNK_SIZE; i++) {
-        // Pack 8 consecutive pixels, 1 bit per byte.
+        // Pack 8 consecutive pixels, 1 bit each, LSB first. Any nonzero value
+        // is black.
         const uint8_t *p = (const uint8_t *)pbdrv_display_user_frame + (chunk * PBDRV_DISPLAY_TELEMETRY_CHUNK_SIZE + i) * 8;
-        tel->payload[i] =
-            p[0] | p[1] << 1 | p[2] << 2 | p[3] << 3 | p[4] << 4 | p[5] << 5 | p[6] << 6 | p[7] << 7;
+        uint8_t packed = 0;
+        for (uint32_t b = 0; b < 8; b++) {
+            if (p[b]) {
+                packed |= 1 << b;
+            }
+        }
+        tel->payload[i] = packed;
     }
 
     // Header with position indicating chunk progress.
