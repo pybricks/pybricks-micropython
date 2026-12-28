@@ -329,7 +329,7 @@ void pbsys_hmi_lcd_ui_draw(void) {
             pbio_image_draw_pixel(display, 6 + 3 * i, 56 + row * 20, BLACK);
         }
         // Program slots are numbered, other entries are indented by a space.
-        char text[32];
+        char text[80];
         if (ui->tab == PBSYS_HMI_LCD_UI_TAB_PROGRAMS) {
             snprintf(text, sizeof(text), "%s", pbsys_hmi_lcd_ui_ev3_get_slot_label(s));
         }

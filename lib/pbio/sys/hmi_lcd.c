@@ -31,6 +31,7 @@
 
 #include "storage.h"
 #include "hmi_lcd_ui.h"
+#include <pbsys/audio.h>
 
 
 #define DEBUG 0
@@ -169,6 +170,9 @@ static pbio_error_t run_ui(pbio_os_state_t *state, pbio_os_timer_t *timer) {
             break;
         }
     }
+
+    // A program is about to start: stop sound played from the audio tab.
+    pbsys_audio_stop();
 
     // A program is about to start, so stop scanning and pairing if we were
     // doing that. Established connections are kept.

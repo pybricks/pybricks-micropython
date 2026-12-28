@@ -44,7 +44,26 @@ static void test_clip(void *env) {
     tt_want_str_op(out, ==, "abcdefghijklmnopqr");
 }
 
+static void test_clip_utf8(void *env) {
+    char out[64];
+    // "Grüße" has 5 characters but 7 bytes; it fits in 5 characters.
+    pbio_audio_names_clip("Grüße.wav", out, 5);
+    tt_want_str_op(out, ==, "Grüße");
+
+    // Clipping counts characters and never splits a multi-byte character:
+    // 4 characters plus "~".
+    pbio_audio_names_clip("Größenwahn.wav", out, 5);
+    tt_want_str_op(out, ==, "Größ~");
+}
+
+static void test_long_name_fits(void *env) {
+    // Names up to 255 bytes must fit the list entries.
+    tt_want_int_op(PBIO_AUDIO_NAMES_MAX, >=, 256);
+}
+
 struct testcase_t pbio_audio_names_tests[] = {
+    PBIO_TEST(test_clip_utf8),
+    PBIO_TEST(test_long_name_fits),
     PBIO_TEST(test_is_wav_name),
     PBIO_TEST(test_sort),
     PBIO_TEST(test_clip),

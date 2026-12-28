@@ -132,7 +132,6 @@ static struct {
     pbio_wav_info_t wav;
     uint32_t data_left;
     uint16_t attenuator;
-    uint32_t underruns;
 } player;
 
 static int16_t ring[RING_SIZE];
@@ -149,8 +148,13 @@ static uint32_t ring_free(void) {
     return RING_SIZE - 1 - ring_used();
 }
 
+// Compiler barrier: the sample must be stored before the index that
+// publishes it to the interrupt (single core, so no hardware barrier).
+#define RING_BARRIER() __asm__ volatile ("" ::: "memory")
+
 static void ring_put(int16_t sample) {
     ring[ring_head & (RING_SIZE - 1)] = sample;
+    RING_BARRIER();
     ring_head++;
 }
 
@@ -162,7 +166,6 @@ static uint32_t player_refill(void *context, int16_t *buf, uint32_t max_samples)
             return 0; // end of playback
         }
         // Underrun: play a bit of silence and wait for more data.
-        player.underruns++;
         n = max_samples < 64 ? max_samples : 64;
         memset(buf, 0, n * sizeof(int16_t));
         return n;
@@ -172,6 +175,7 @@ static uint32_t player_refill(void *context, int16_t *buf, uint32_t max_samples)
     }
     for (uint32_t i = 0; i < n; i++) {
         buf[i] = ring[ring_tail & (RING_SIZE - 1)];
+        RING_BARRIER();
         ring_tail++;
     }
     return n;
@@ -292,6 +296,57 @@ static pbio_error_t player_process_thread(pbio_os_state_t *state, void *context)
     PBIO_OS_ASYNC_END(PBIO_SUCCESS);
 }
 
+// Reads the WAV header from the file, walking the chunks with seeks so that
+// large metadata chunks before the sample data are no problem. On success,
+// the file is positioned at the start of the sample data.
+static pbio_error_t player_read_header(FIL *file, pbio_wav_info_t *info) {
+    UINT got;
+    uint8_t riff[12];
+    if (f_read(file, riff, sizeof(riff), &got) != FR_OK || got != sizeof(riff)) {
+        return PBIO_ERROR_INVALID_ARG;
+    }
+
+    // Collect "fmt " and the "data" chunk header into a compact WAV header
+    // that the regular parser can check.
+    uint8_t hdr[12 + 8 + 40 + 8];
+    uint32_t hdr_len = 12;
+    memcpy(hdr, riff, 12);
+    bool have_fmt = false;
+
+    for (int chunks = 0; chunks < 64; chunks++) {
+        uint8_t ch[8];
+        if (f_read(file, ch, sizeof(ch), &got) != FR_OK || got != sizeof(ch)) {
+            return PBIO_ERROR_INVALID_ARG;
+        }
+        uint32_t size = ch[4] | (ch[5] << 8) | (ch[6] << 16) | ((uint32_t)ch[7] << 24);
+
+        if (!memcmp(ch, "fmt ", 4) && !have_fmt) {
+            uint32_t keep = size < 40 ? size : 40;
+            memcpy(hdr + hdr_len, ch, 4);
+            hdr[hdr_len + 4] = keep;
+            hdr[hdr_len + 5] = hdr[hdr_len + 6] = hdr[hdr_len + 7] = 0;
+            if (f_read(file, hdr + hdr_len + 8, keep, &got) != FR_OK || got != keep) {
+                return PBIO_ERROR_INVALID_ARG;
+            }
+            hdr_len += 8 + keep;
+            have_fmt = true;
+            size -= keep;
+        } else if (!memcmp(ch, "data", 4)) {
+            memcpy(hdr + hdr_len, ch, 8);
+            hdr_len += 8;
+            uint32_t data_offset;
+            return pbio_wav_parse_header(hdr, hdr_len, info, &data_offset);
+        }
+
+        // Skip the rest of the chunk (padded to an even size).
+        FSIZE_t next = f_tell(file) + size + (size & 1);
+        if (next > f_size(file) || f_lseek(file, next) != FR_OK) {
+            return PBIO_ERROR_INVALID_ARG;
+        }
+    }
+    return PBIO_ERROR_INVALID_ARG;
+}
+
 void pbsys_audio_init(void) {
     pbio_os_process_start(&player_process, player_process_thread, NULL);
 }
@@ -319,15 +374,12 @@ pbio_error_t pbsys_audio_play(const char *name, uint16_t sample_attenuator) {
     }
     player.file_open = true;
 
-    UINT got = 0;
-    uint32_t data_offset;
-    if (f_read(&player.file, read_buf, sizeof(read_buf), &got) != FR_OK ||
-        pbio_wav_parse_header(read_buf, got, &player.wav, &data_offset) != PBIO_SUCCESS ||
-        (player.wav.format == PBIO_WAV_FORMAT_IMA_ADPCM && player.wav.block_align > MAX_BLOCK_ALIGN) ||
-        f_lseek(&player.file, data_offset) != FR_OK) {
+    if (player_read_header(&player.file, &player.wav) != PBIO_SUCCESS ||
+        (player.wav.format == PBIO_WAV_FORMAT_IMA_ADPCM && player.wav.block_align > MAX_BLOCK_ALIGN)) {
         player_close();
         return PBIO_ERROR_INVALID_ARG;
     }
+    uint32_t data_offset = f_tell(&player.file);
 
     // Do not read past the end of the file, even if the header claims more.
     uint32_t file_left = f_size(&player.file) - data_offset;
@@ -337,7 +389,6 @@ pbio_error_t pbsys_audio_play(const char *name, uint16_t sample_attenuator) {
     player.attenuator = sample_attenuator;
     player.started = false;
     player.file_done = false;
-    player.underruns = 0;
     player.active = true;
     pbio_os_request_poll();
     return PBIO_SUCCESS;

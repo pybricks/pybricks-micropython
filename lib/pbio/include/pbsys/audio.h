@@ -49,6 +49,13 @@ bool pbsys_audio_is_playing(void);
 static inline void pbsys_audio_init(void) {
 }
 
+static inline void pbsys_audio_stop(void) {
+}
+
+static inline bool pbsys_audio_is_playing(void) {
+    return false;
+}
+
 #endif // PBSYS_CONFIG_AUDIO
 
 #endif // _PBSYS_AUDIO_H_

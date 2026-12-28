@@ -12,8 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
-/** Maximum file name length including the terminating zero. */
-#define PBIO_AUDIO_NAMES_MAX (65)
+/** Maximum file name length in bytes (UTF-8) including the terminating zero. */
+#define PBIO_AUDIO_NAMES_MAX (256)
 
 bool pbio_audio_names_is_wav(const char *name);
 

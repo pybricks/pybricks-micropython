@@ -49,20 +49,39 @@ void pbio_audio_names_sort(char (*names)[PBIO_AUDIO_NAMES_MAX], uint32_t n) {
 }
 
 /**
- * Makes a display name: drops ".wav" and clips to @p max_chars, marking
- * clipped names with a trailing "~". @p out holds at least max_chars + 1.
+ * Makes a display name: drops ".wav" and clips to @p max_chars characters
+ * (UTF-8 aware, never splits a character), marking clipped names with a
+ * trailing "~". @p out holds at least 4 * max_chars + 1 bytes.
  */
 void pbio_audio_names_clip(const char *name, char *out, uint32_t max_chars) {
     size_t len = strlen(name);
     if (pbio_audio_names_is_wav(name)) {
         len -= 4;
     }
-    if (len <= max_chars) {
-        memcpy(out, name, len);
-        out[len] = '\0';
-        return;
+
+    // Count characters: every byte that is not a UTF-8 continuation byte.
+    uint32_t chars = 0;
+    for (size_t i = 0; i < len; i++) {
+        if (((unsigned char)name[i] & 0xC0) != 0x80) {
+            chars++;
+        }
     }
-    memcpy(out, name, max_chars - 1);
-    out[max_chars - 1] = '~';
-    out[max_chars] = '\0';
+
+    uint32_t keep = chars <= max_chars ? chars : max_chars - 1;
+    size_t i = 0;
+    uint32_t n = 0;
+    while (i < len) {
+        if (((unsigned char)name[i] & 0xC0) != 0x80) {
+            if (n == keep) {
+                break;
+            }
+            n++;
+        }
+        out[i] = name[i];
+        i++;
+    }
+    if (chars > max_chars) {
+        out[i++] = '~';
+    }
+    out[i] = '\0';
 }

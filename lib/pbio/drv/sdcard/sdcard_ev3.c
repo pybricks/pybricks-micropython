@@ -29,8 +29,10 @@
 
 // Module clock is SYSCLK2. Card clock = module / (2 * (CLKRT + 1)).
 #define MMC_MODULE_FREQ (SOC_SYSCLK_2_FREQ)
-#define MMC_CLKRT_400K ((MMC_MODULE_FREQ / (2 * 400000)))
-#define MMC_CLKRT_25M ((MMC_MODULE_FREQ / (2 * 25000000)) - 1)
+// CLKRT is rounded so the card clock never exceeds the target.
+#define MMC_CLKRT(f) ((MMC_MODULE_FREQ + 2 * (f) - 1) / (2 * (f)) - 1)
+#define MMC_CLKRT_400K MMC_CLKRT(400000)
+#define MMC_CLKRT_25M MMC_CLKRT(25000000)
 
 #define MMC_CMD_TIMEOUT_MS (100)
 #define MMC_DATA_TIMEOUT_MS (500)

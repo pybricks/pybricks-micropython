@@ -192,7 +192,7 @@ const char *pbsys_hmi_lcd_ui_get_tab_entry_text(pbsys_hmi_lcd_ui_tab_t tab, uint
                 return audio_scan_err == PBIO_ERROR_NO_DEV ? "No SD card" :
                        audio_scan_err != PBIO_SUCCESS ? "SD card unreadable" : "No WAV files";
             }
-            static char clipped[20];
+            static char clipped[4 * 17 + 1];
             pbio_audio_names_clip(pbsys_audio_files_name(entry), clipped, 17);
             return clipped;
         }
@@ -566,6 +566,13 @@ static pbsys_hmi_lcd_ui_action_t pbsys_hmi_lcd_ui_handle_menu_button(pbio_button
     if (button == PBIO_BUTTON_CENTER) {
         return pbsys_hmi_lcd_ui_activate_selection(payload);
     }
+
+    #if PBSYS_CONFIG_AUDIO
+    // Keep redrawing while a file plays, so its marker goes away at the end.
+    if (state.tab == PBSYS_HMI_LCD_UI_TAB_AUDIO && pbsys_hmi_lcd_ui_get_audio_playing() >= 0) {
+        return PBSYS_HMI_LCD_UI_ACTION_REFRESH_SOON;
+    }
+    #endif
     return PBSYS_HMI_LCD_UI_ACTION_NONE;
 }
 
