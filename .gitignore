@@ -84,3 +84,5 @@ Pipfile.lock
 # Libre office
 ######################
 *.csv#   
+
+wip/
