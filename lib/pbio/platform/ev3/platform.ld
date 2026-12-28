@@ -105,18 +105,11 @@ SECTIONS
         KEEP(*(.vector));
     } > ARM_LRAM
 
-    .stack :
-    {
-        . = ALIGN(4);
-        pbdrv_stack_start = .;
-        . = . + _minimal_stack_size; /* will cause linker error if there is not enough space for stack. */
-        . = ALIGN(4);
-    } > DDR
 
     /* u-boot loads the firmware ELF to 0xC1090000 (1 MiB) and copies the
        sections from there, clearing NOBITS sections on the way. Everything
        above must therefore end below that address. */
-    ASSERT(. <= 0xC1090000, "firmware RAM sections overlap the u-boot load area at 0xC1090000")
+    ASSERT(ADDR(.noinit) + SIZEOF(.noinit) <= 0xC1090000, "firmware RAM sections overlap the u-boot load area at 0xC1090000")
 
     /* Large uninitialized buffers (speech engine, speech data) live above the
        u-boot load area. */
@@ -126,6 +119,20 @@ SECTIONS
         *(.bigbuf)
         . = ALIGN(32);
     } > DDR
+
+    /* MicroPython uses pbdrv_stack_start as the lowest address the stack
+       may grow down to, so large buffers must not lie above it. */
+    /* The stack reservation comes after the large buffers: MicroPython uses
+       pbdrv_stack_start as the lowest address the stack may grow down to. */
+    .stack :
+    {
+        . = ALIGN(4);
+        pbdrv_stack_start = .;
+        . = . + _minimal_stack_size; /* will cause linker error if there is not enough space for stack. */
+        . = ALIGN(4);
+    } > DDR
+
+    ASSERT(pbdrv_stack_start >= ADDR(.bigbuf) + SIZEOF(.bigbuf), "MicroPython stack limit reaches into .bigbuf")
 
     /* Shared on-chip SRAM */
     .shared0 (NOLOAD) :
