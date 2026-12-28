@@ -92,7 +92,7 @@ pbsys_telemetry_error_t pbio_port_lump_get_telemetry(pbio_port_lump_dev_t *lump_
         return PBSYS_TELEMETRY_SUCCESS;
     }
 
-    if (lump_dev->type_id == LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR && lump_dev->mode == LEGO_DEVICE_MODE_PUP_WEDO2_TILT_SENSOR__ANGLE) {
+    if (lump_dev->type_id == LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR && lump_dev->mode == LEGO_DEVICE_MODE_PUP_WEDO2_TILT_SENSOR__CAL) {
         if (*size < 2 * sizeof(uint8_t)) {
             return PBSYS_TELEMETRY_ERROR_NO_ROOM;
         }

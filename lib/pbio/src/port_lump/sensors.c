@@ -55,6 +55,8 @@ static uint8_t pbio_port_lump_device_get_default_mode(pbio_port_lump_dev_t *lump
             return LEGO_DEVICE_MODE_PUP_COLOR_SENSOR__RGB_I;
         case LEGO_DEVICE_TYPE_ID_WEDO2_MOTION_SENSOR:
             return LEGO_DEVICE_MODE_PUP_WEDO2_MOTION_SENSOR__CAL;
+        case LEGO_DEVICE_TYPE_ID_WEDO2_TILT_SENSOR:
+            return LEGO_DEVICE_MODE_PUP_WEDO2_TILT_SENSOR__CAL;
         #if PBIO_CONFIG_PORT_LUMP_EV3
         case LEGO_DEVICE_TYPE_ID_EV3_COLOR_SENSOR:
             return LEGO_DEVICE_MODE_EV3_COLOR_SENSOR__RGB_RAW;
