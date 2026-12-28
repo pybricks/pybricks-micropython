@@ -23,8 +23,8 @@
 #define PBSYS_CONFIG_MAIN                           (1)
 #define PBSYS_CONFIG_STORAGE                        (1)
 #define PBSYS_CONFIG_STORAGE_NUM_SLOTS              (PBSYS_CONFIG_HMI_NUM_SLOTS)
-// Layout 2: 20 slots instead of 4, 4 MiB storage.
-#define PBSYS_CONFIG_STORAGE_LAYOUT_VERSION         (0x0002)
+// Platform layout 1: 20 slots instead of 4, 4 MiB storage.
+#define PBSYS_CONFIG_STORAGE_PLATFORM_LAYOUT        (0x01)
 #define PBSYS_CONFIG_STORAGE_USER_DATA_SIZE         (512)
 #define PBSYS_CONFIG_STATUS_LIGHT                   (1)
 #define PBSYS_CONFIG_STATUS_LIGHT_BATTERY           (0)

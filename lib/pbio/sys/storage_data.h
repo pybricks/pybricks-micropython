@@ -21,13 +21,14 @@
  * parts of ::pbsys_storage_settings_t. When the stored version does not match,
  * the data is erased.
  */
-// Platforms bump PBSYS_CONFIG_STORAGE_LAYOUT_VERSION when their stored layout
-// changes (e.g. a different number of slots), so only they get reset.
-#ifndef PBSYS_CONFIG_STORAGE_LAYOUT_VERSION
-#define PBSYS_CONFIG_STORAGE_LAYOUT_VERSION (0x0001)
+// The low byte is the global layout version. Platforms may bump their own
+// layout (e.g. a different number of slots) in the second byte, so only they
+// get reset and the two can never collide.
+#ifndef PBSYS_CONFIG_STORAGE_PLATFORM_LAYOUT
+#define PBSYS_CONFIG_STORAGE_PLATFORM_LAYOUT (0x00)
 #endif
 
-#define PBSYS_STORAGE_VERSION ('P' << 24 | 'B' << 16 | PBSYS_CONFIG_STORAGE_LAYOUT_VERSION)
+#define PBSYS_STORAGE_VERSION ('P' << 24 | 'B' << 16 | PBSYS_CONFIG_STORAGE_PLATFORM_LAYOUT << 8 | 0x01)
 
 /**
  * Information about one code slot.
