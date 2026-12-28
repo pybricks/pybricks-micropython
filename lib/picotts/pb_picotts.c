@@ -90,7 +90,7 @@ static int pb_picotts_get_engine(pb_picotts_lang_t lang, pico_Engine *out) {
 }
 
 int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out,
-    uint32_t max_samples, uint32_t *num_samples, void (*poll)(void)) {
+    uint32_t max_samples, uint32_t *num_samples, bool (*poll)(void)) {
 
     *num_samples = 0;
     if (lang >= PB_PICOTTS_LANG_NUM) {
@@ -127,8 +127,11 @@ int pb_picotts_synthesize(pb_picotts_lang_t lang, const char *text, int16_t *out
             }
             memcpy(out + n, buf, count * 2);
             n += count;
-            if (poll) {
-                poll();
+            if (poll && poll()) {
+                // Stop requested: drop the rest of the text.
+                pico_resetEngine(eng, PICO_RESET_SOFT);
+                *num_samples = n;
+                return PB_PICOTTS_ERR_ABORTED;
             }
         } while (status == PICO_STEP_BUSY && n < max_samples);
     }

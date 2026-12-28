@@ -25,6 +25,7 @@
 #include "py/mperrno.h"
 #include "py/mphal.h"
 #include "py/obj.h"
+#include "py/runtime.h"
 
 #include <pybricks/common.h>
 #include <pybricks/tools.h>
@@ -500,9 +501,11 @@ MP_REGISTER_ROOT_POINTER(mp_obj_t pb_type_Speaker_playing);
 #define PB_SPEECH_MAX_SAMPLES (PB_PICOTTS_SAMPLE_RATE * 20)
 static int16_t pb_speech_samples[PB_SPEECH_MAX_SAMPLES] __attribute__((section(".bigbuf")));
 
-static void pb_type_Speaker_say_poll(void) {
-    // Keep the system (watchdog, USB, Bluetooth) running during synthesis.
+// Keeps the system (watchdog, USB, Bluetooth) running during synthesis and
+// aborts it when the program is being stopped.
+static bool pb_type_Speaker_say_poll(void) {
     MICROPY_VM_HOOK_LOOP
+    return MP_STATE_THREAD(mp_pending_exception) != MP_OBJ_NULL;
 }
 
 static int32_t pb_clamp(int32_t v, int32_t lo, int32_t hi) {
@@ -538,6 +541,11 @@ static mp_obj_t pb_type_Speaker_say(size_t n_args, const mp_obj_t *pos_args, mp_
         pb_speech_samples, PB_SPEECH_MAX_SAMPLES, &n, pb_type_Speaker_say_poll) : 0;
     if (use_markup) {
         vstr_clear(&vstr);
+    }
+    if (err == PB_PICOTTS_ERR_ABORTED) {
+        // Raise the pending exception (e.g. the stop button).
+        mp_handle_pending(MP_HANDLE_PENDING_CALLBACKS_AND_EXCEPTIONS);
+        return mp_const_none;
     }
     if (err == PB_PICOTTS_ERR_NO_DATA) {
         mp_raise_msg(&mp_type_RuntimeError, MP_ERROR_TEXT("speech data not installed"));
