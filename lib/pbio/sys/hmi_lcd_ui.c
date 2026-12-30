@@ -17,6 +17,7 @@
 #include <pbsys/status.h>
 #include <pbsys/storage.h>
 
+#include <pbdrv/battery.h>
 #include <pbdrv/bluetooth.h>
 #include <pbdrv/clock.h>
 #include <pbdrv/display.h>
@@ -778,11 +779,11 @@ void pbsys_hmi_lcd_ui_draw_status_bar(void) {
     // Line below the status bar.
     pbio_image_draw_hline(display, 0, 10, display->width, BLACK);
 
-    // Battery indicator: REVISIT: better percentage estimation at driver level.
-    const int vmin = 5800;
-    const int vmax = 8000;
-    int voltage = pbio_int_math_bind(pbio_battery_get_average_voltage(), vmin, vmax);
-    int bars = (voltage - vmin) * 11 / (vmax - vmin);
+    // Battery indicator. This can be a bit low right after running motors,
+    // since it uses the average voltage.
+    pbdrv_battery_type_t battery_type = PBDRV_BATTERY_TYPE_UNKNOWN;
+    pbdrv_battery_get_type(&battery_type);
+    int bars = (pbio_battery_get_charge_from_voltage(pbio_battery_get_average_voltage(), battery_type) * 11 + 50) / 100;
     int battery_x = display->width - 18;
     pbio_image_draw_rect(display, battery_x, 1, 15, 8, BLACK);
     pbio_image_draw_vline(display, battery_x + 14, 4, 2, WHITE);
