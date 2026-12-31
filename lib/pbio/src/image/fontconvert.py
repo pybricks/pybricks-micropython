@@ -88,8 +88,13 @@ class Font:
         self.last = last
         self.glyphs: list[Glyph] = []
 
-    def load_face(self, font: str, face_index: int) -> None:
-        """Load font from FreeType face."""
+    def load_face(self, font: str, face_index: int, nudge: str) -> None:
+        """Load font from FreeType face.
+
+        Characters in ``nudge`` are moved to the left by 2/64 pixel. This helps
+        if a stem just reaches the center of one more pixel, which would make it
+        one pixel wider than that of other characters.
+        """
         face = freetype.Face(font, face_index)
 
         self.family_name = face.family_name.decode()
@@ -106,7 +111,11 @@ class Font:
         self.line_height = face.size.height >> Q
         self.top_max = 0
 
+        identity = freetype.Matrix(0x10000, 0, 0, 0x10000)
+
         for c in range(self.first, self.last + 1):
+            delta = freetype.Vector(-2 if chr(c) in nudge else 0, 0)
+            face.set_transform(identity, delta)
             face.load_char(c, load_flags)
             bitmap = face.glyph.bitmap
             kernings = {}
@@ -224,6 +233,7 @@ p.add_argument("font", help="Font file")
 p.add_argument("size", type=int, help="Font pixel size")
 p.add_argument("--image", action="store_true", help="Convert from image")
 p.add_argument("--face-index", type=int, default=0, help="Face index inside font file")
+p.add_argument("--nudge", default="", help="Characters to move left by 2/64 pixel")
 p.add_argument("-f", "--first", type=int, default=32, help="First glyph")
 p.add_argument("-l", "--last", type=int, default=127, help="Last glyph")
 
@@ -241,7 +251,7 @@ font = Font(
     options.last,
 )
 if not options.image:
-    font.load_face(options.font, options.face_index)
+    font.load_face(options.font, options.face_index, options.nudge)
 else:
     font.load_image(options.font)
 print(font.dump())

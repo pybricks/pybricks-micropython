@@ -136,7 +136,7 @@ FONT_CONVERT = $(PBIO_DIR)/src/image/fontconvert.py
 
 $(BUILD_PREFIX)/font_liberationsans_regular_14.c: $(PBIO_DIR)/src/image/fonts/LiberationSans-Regular.ttf $(FONT_CONVERT)
 	$(Q)mkdir -p $(dir $@)
-	$(Q)python3 $(FONT_CONVERT) $< 14 > $@
+	$(Q)python3 $(FONT_CONVERT) --nudge Ff+ $< 14 > $@
 
 $(BUILD_PREFIX)/font_terminus_normal_16.c: $(PBIO_DIR)/src/image/fonts/terminus-normal.otb $(FONT_CONVERT)
 	$(Q)mkdir -p $(dir $@)

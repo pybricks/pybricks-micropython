@@ -851,7 +851,7 @@ $(BUILD)/pbio_image_media.h $(BUILD)/pb_type_image_attributes.c &: $(MEDIA_CONVE
 
 $(BUILD)/font_liberationsans_regular_14.c: $(PBTOP)/lib/pbio/src/image/fonts/LiberationSans-Regular.ttf $(FONT_CONVERT)
 	$(ECHO) "GEN $@"
-	$(Q)$(PYTHON) $(FONT_CONVERT) $< 14 > $@
+	$(Q)$(PYTHON) $(FONT_CONVERT) --nudge Ff+ $< 14 > $@
 
 $(BUILD)/font_terminus_normal_16.c: $(PBTOP)/lib/pbio/src/image/fonts/terminus-normal.otb $(FONT_CONVERT)
 	$(ECHO) "GEN $@"

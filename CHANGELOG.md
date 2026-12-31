@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Fixed
+- Fixed `f`, `F` and `+` looking bold in `Font.LIBERATIONSANS_14`, which is also
+  used in the EV3 and NXT menus.
 - Fixed `int()` raising `ValueError` for very small negative floats ([support#2905]).
 
 [support#2905]: https://github.com/pybricks/support/issues/2905
