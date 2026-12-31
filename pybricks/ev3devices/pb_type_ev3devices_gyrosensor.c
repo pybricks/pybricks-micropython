@@ -135,8 +135,21 @@ static pbio_error_t calibration_thread(pbio_os_state_t *state, mp_obj_t parent_o
         return err;
     }
     PBIO_OS_AWAIT(state, &unused, err = pbio_port_lump_is_ready(lump));
+    if (err != PBIO_SUCCESS) {
+        return err;
+    }
 
-    PBIO_OS_ASYNC_END(err);
+    // The sensor has restarted and measures the angle from 0 again, so the old
+    // offset is wrong. Set a new one to make the angle 0, as in __init__.
+    void *data;
+    err = pbio_port_lump_get_data(lump, LEGO_DEVICE_MODE_EV3_GYRO_SENSOR__G_A, &data);
+    if (err != PBIO_SUCCESS) {
+        return err;
+    }
+    int16_t angle = ((int16_t *)data)[0];
+    self->offset = self->direction == PBIO_DIRECTION_CLOCKWISE ? angle : -angle;
+
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
 }
 
 // pybricks.ev3devices.GyroSensor.calibrate
