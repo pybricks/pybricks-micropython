@@ -39,7 +39,6 @@ size-data/
 # Python virtual environment
 ############################
 .venv/
-.python-version
 
 # Python cache files
 ######################
