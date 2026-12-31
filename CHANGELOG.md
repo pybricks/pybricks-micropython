@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- Fixed `int()` raising `ValueError` for very small negative floats ([support#2905]).
+
+[support#2905]: https://github.com/pybricks/support/issues/2905
+
 [Unreleased]: https://github.com/pybricks/pybricks-micropython/compare/v4.2.0b3...HEAD
 
 ## [4.2.0b3] - 2026-12-28
