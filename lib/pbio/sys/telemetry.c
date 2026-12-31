@@ -12,6 +12,7 @@
 
 #include <pbdrv/display.h>
 
+#include <pbio/button.h>
 #include <pbio/os.h>
 #include <pbio/port.h>
 #include <pbio/util.h>
@@ -24,6 +25,9 @@
 
 // Telemetry output level, controlled by the host via the set level command.
 static pbsys_telemetry_level_t pbsys_telemetry_level = PBSYS_TELEMETRY_LEVEL_MINIMAL;
+
+// Buttons pressed by the host via the set buttons command.
+static pbio_button_flags_t pbsys_telemetry_pressed_buttons;
 
 // Maximum mode-specific payload size accepted for incoming set mode commands.
 // None of the current commands need a payload, so keep it small.
@@ -172,6 +176,26 @@ uint32_t pbsys_telemetry_get_data(uint8_t *data, uint32_t max_size) {
     return next_index > 1 ? next_index : 0;
 }
 
+/**
+ * Gets which buttons are pressed by the host.
+ *
+ * To get the buttons that are pressed in any way, use
+ * pbio_button_get_pressed() instead.
+ *
+ * @return                  Bitmask of pressed buttons.
+ */
+pbio_button_flags_t pbsys_telemetry_get_pressed_buttons(void) {
+    return pbsys_telemetry_pressed_buttons;
+}
+
+/**
+ * Releases all buttons that are pressed by the host.
+ */
+void pbsys_telemetry_release_buttons(void) {
+    pbsys_telemetry_pressed_buttons = 0;
+    pbio_os_request_poll();
+}
+
 pbio_pybricks_error_t pbsys_telemetry_write_data(const uint8_t *data, uint32_t size) {
 
     // Payload is a single command: id followed by command-specific payload.
@@ -211,6 +235,19 @@ pbio_pybricks_error_t pbsys_telemetry_write_data(const uint8_t *data, uint32_t s
             // Latest request wins. Applied by the data generator.
             memcpy(&pending_modes[tel->location].tel, tel, size - 1);
             pending_modes[tel->location].size = size - 1;
+            return PBIO_PYBRICKS_ERROR_OK;
+        }
+        case PBSYS_TELEMETRY_COMMAND_SET_BUTTONS: {
+            if (size != 3) {
+                return PBIO_PYBRICKS_ERROR_VALUE_NOT_ALLOWED;
+            }
+            pbio_button_flags_t buttons = pbio_get_uint16_le(&data[1]);
+            if (buttons & ~PBSYS_CONFIG_TELEMETRY_BUTTONS) {
+                // This hub does not have all of these buttons.
+                return PBIO_PYBRICKS_ERROR_VALUE_NOT_ALLOWED;
+            }
+            pbsys_telemetry_pressed_buttons = buttons;
+            pbio_os_request_poll();
             return PBIO_PYBRICKS_ERROR_OK;
         }
         default:

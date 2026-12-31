@@ -87,6 +87,9 @@ void pbsys_host_init(void) {
 }
 
 void pbsys_host_connection_changed(void) {
+    // If the host that pressed the buttons is gone, nobody else releases them.
+    pbsys_telemetry_release_buttons();
+
     pbsys_hmi_connection_changed_handler();
 }
 
