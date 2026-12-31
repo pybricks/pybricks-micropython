@@ -97,6 +97,8 @@ typedef enum _pbio_button_flags_t {
 
 } pbio_button_flags_t;
 
+pbio_button_flags_t pbio_button_get_pressed(void);
+
 #endif // _PBIO_BUTTON_H_
 
 /** @} */

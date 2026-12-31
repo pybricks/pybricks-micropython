@@ -10,10 +10,10 @@
 #if PBSYS_CONFIG_HMI_VIRTUAL
 
 #include <pbdrv/bluetooth.h>
-#include <pbdrv/button.h>
 #include <pbdrv/display.h>
 
 #include <pbio/busy_count.h>
+#include <pbio/button.h>
 #include <pbio/error.h>
 #include <pbio/image.h>
 #include <pbio/os.h>
@@ -181,7 +181,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state, pbio_os_timer_t *timer) {
             if (pbsys_status_test(PBIO_PYBRICKS_STATUS_SHUTDOWN_REQUEST)) {
                 return PBIO_ERROR_CANCELED;
             }
-            pbdrv_button_get_pressed();
+            pbio_button_get_pressed();
         }));
 
         DEBUG_PRINT("Start waiting for input.\n");
@@ -202,7 +202,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state, pbio_os_timer_t *timer) {
             }
 
             // Wait for button press, external program start, or connection change.
-            pbdrv_button_get_pressed() ||
+            pbio_button_get_pressed() ||
             pbsys_main_program_start_is_requested() ||
             pbio_os_timer_is_expired(&refresh_timer);
         }));
@@ -215,7 +215,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state, pbio_os_timer_t *timer) {
 
         // Update UI state for buttons.
         uint8_t payload;
-        pbsys_hmi_lcd_ui_action_t action = pbsys_hmi_lcd_ui_handle_button(pbdrv_button_get_pressed(), &payload);
+        pbsys_hmi_lcd_ui_action_t action = pbsys_hmi_lcd_ui_handle_button(pbio_button_get_pressed(), &payload);
         pbio_os_timer_set(&refresh_timer, action == PBSYS_HMI_LCD_UI_ACTION_REFRESH_SOON ? 40 : INT32_MAX);
 
         if (action == PBSYS_HMI_LCD_UI_ACTION_SET_SLOT) {
@@ -257,7 +257,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state, pbio_os_timer_t *timer) {
         if (pbsys_status_test(PBIO_PYBRICKS_STATUS_SHUTDOWN_REQUEST)) {
             return PBIO_ERROR_CANCELED;
         }
-        pbdrv_button_get_pressed();
+        pbio_button_get_pressed();
     }));
 
     pbsys_hmi_lcd_ui_run_animation_start();

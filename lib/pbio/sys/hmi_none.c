@@ -12,8 +12,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbdrv/button.h>
-
+#include <pbio/button.h>
 #include <pbio/error.h>
 #include <pbio/os.h>
 #include <pbio/protocol.h>
@@ -39,7 +38,7 @@ pbio_error_t pbsys_hmi_await_program_selection(void) {
             return PBIO_ERROR_CANCELED;
         }
         pbio_os_run_processes_and_wait_for_event();
-    } while (pbdrv_button_get_pressed());
+    } while (pbio_button_get_pressed());
 
     return pbsys_main_program_request_start(PBIO_PYBRICKS_USER_PROGRAM_ID_REPL, PBSYS_MAIN_PROGRAM_START_REQUEST_TYPE_BOOT);
 }

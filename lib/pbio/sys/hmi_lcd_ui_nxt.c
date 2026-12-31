@@ -20,7 +20,6 @@
 #include <pbsys/main.h>
 
 #include <pbdrv/bluetooth.h>
-#include <pbdrv/button.h>
 #include <pbdrv/display.h>
 
 #include <pbio/busy_count.h>
@@ -444,7 +443,7 @@ pbio_error_t pbsys_hmi_lcd_ui_closing_credits(pbio_os_state_t *state, void *cont
     static size_t page;
 
     // Pressing cancel exits closing credits.
-    if (pbdrv_button_get_pressed() & PBSYS_HMI_LCD_UI_BUTTON_EXIT) {
+    if (pbio_button_get_pressed() & PBSYS_HMI_LCD_UI_BUTTON_EXIT) {
         goto close;
     }
 
@@ -468,7 +467,7 @@ pbio_error_t pbsys_hmi_lcd_ui_closing_credits(pbio_os_state_t *state, void *cont
         // Show the page.
         pbdrv_display_update();
         PBIO_OS_AWAIT_MS(state, &timer, 1000);
-        PBIO_OS_AWAIT_WHILE(state, pbdrv_button_get_pressed() & PBIO_BUTTON_CENTER);
+        PBIO_OS_AWAIT_WHILE(state, pbio_button_get_pressed() & PBIO_BUTTON_CENTER);
     }
 
     // Display creator info.
@@ -479,7 +478,7 @@ pbio_error_t pbsys_hmi_lcd_ui_closing_credits(pbio_os_state_t *state, void *cont
     pbsys_hmi_lcd_ui_draw_centered_text(&pbio_font_mono_8x5_8, "Community", 0, 60);
     pbdrv_display_update();
     PBIO_OS_AWAIT_MS(state, &timer, 1500);
-    PBIO_OS_AWAIT_WHILE(state, pbdrv_button_get_pressed() & PBIO_BUTTON_CENTER);
+    PBIO_OS_AWAIT_WHILE(state, pbio_button_get_pressed() & PBIO_BUTTON_CENTER);
 
     // Display animated Pybricks thanks message.
     pbio_image_fill(display, WHITE);
