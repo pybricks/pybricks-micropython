@@ -4,8 +4,7 @@
 #ifndef _INTERNAL_PBDRV_RPROC_VIRTUAL_H_
 #define _INTERNAL_PBDRV_RPROC_VIRTUAL_H_
 
-#include <pbio/button.h>
-#include <pbio/error.h>
+#include <stdint.h>
 
 void pbdrv_rproc_virtual_socket_send(const uint8_t *data, uint32_t size);
 

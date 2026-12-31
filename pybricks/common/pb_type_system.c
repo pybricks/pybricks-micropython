@@ -8,6 +8,11 @@
 #include <string.h>
 
 #include <pbdrv/reset.h>
+
+#include <pbio/button.h>
+#include <pbio/config.h>
+#include <pbio/protocol.h>
+
 #include <pbsys/host.h>
 #include <pbsys/main.h>
 #include <pbsys/program_stop.h>

@@ -9,6 +9,7 @@
 
 #include <stddef.h>
 
+#include <pbdrv/button.h>
 #include <pbdrv/resistor_ladder.h>
 
 #include <pbio/busy_count.h>

@@ -10,12 +10,14 @@
 #if PBSYS_CONFIG_HMI_VIRTUAL
 
 #include <pbdrv/bluetooth.h>
+#include <pbdrv/button.h>
 #include <pbdrv/display.h>
 
 #include <pbio/busy_count.h>
-#include <pbio/button.h>
+#include <pbio/error.h>
 #include <pbio/image.h>
 #include <pbio/os.h>
+#include <pbio/protocol.h>
 
 #include <pbsys/command.h>
 #include <pbsys/hmi.h>

@@ -2,8 +2,11 @@
 // Copyright (c) 2019-2023 The Pybricks Authors
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include <pbdrv/clock.h>
+#include <pbdrv/gpio.h>
+#include <pbio/button.h>
 #include <pbio/port.h>
 
 #include "../../drv/adc/adc_stm32_hal.h"

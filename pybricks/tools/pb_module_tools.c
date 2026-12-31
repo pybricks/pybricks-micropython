@@ -15,9 +15,12 @@
 #include "py/runtime.h"
 #include "py/stream.h"
 
+#include <pbdrv/button.h>
 #include <pbdrv/clock.h>
 
+#include <pbio/button.h>
 #include <pbio/cobs.h>
+#include <pbio/error.h>
 #include <pbio/int_math.h>
 #include <pbio/util.h>
 #include <pbsys/light.h>

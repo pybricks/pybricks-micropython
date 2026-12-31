@@ -5,8 +5,6 @@
 
 #if PYBRICKS_PY_COMMON && PYBRICKS_PY_COMMON_KEYPAD
 
-#include <pbio/button.h>
-
 #include "py/obj.h"
 
 #include <pybricks/common.h>

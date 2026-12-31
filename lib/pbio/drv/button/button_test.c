@@ -7,8 +7,9 @@
 
 #if PBDRV_CONFIG_BUTTON_TEST
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
-#include <pbio/error.h>
 
 static pbio_button_flags_t pbio_test_button_flags;
 

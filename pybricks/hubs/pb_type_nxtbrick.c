@@ -5,6 +5,9 @@
 
 #if PYBRICKS_PY_HUBS && PYBRICKS_HUB_NXTBRICK
 
+#include <pbdrv/button.h>
+
+#include <pbio/button.h>
 #include <pbio/util.h>
 
 #include <pybricks/common.h>

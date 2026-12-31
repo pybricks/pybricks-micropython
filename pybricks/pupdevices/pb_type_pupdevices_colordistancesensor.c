@@ -5,7 +5,10 @@
 
 #if PYBRICKS_PY_PUPDEVICES
 
-#include <pbio/button.h>
+#include <lego/device.h>
+
+#include <pbio/color_map.h>
+#include <pbio/port.h>
 
 #include <pybricks/common.h>
 #include <pybricks/parameters.h>

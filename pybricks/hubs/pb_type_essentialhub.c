@@ -15,8 +15,6 @@
 #include "py/runtime.h"
 #include "py/obj.h"
 
-#include <pbio/button.h>
-
 #include <pybricks/util_mp/pb_kwarg_helper.h>
 #include <pybricks/util_mp/pb_obj_helper.h>
 

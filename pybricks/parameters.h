@@ -8,7 +8,6 @@
 
 #if PYBRICKS_PY_PARAMETERS
 
-#include <pbio/button.h>
 #include <pbio/color.h>
 #include <pbio/font.h>
 

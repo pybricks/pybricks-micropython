@@ -4,6 +4,9 @@
 #ifndef _INTERNAL_PBDRV_RPROC_NXT_H_
 #define _INTERNAL_PBDRV_RPROC_NXT_H_
 
+#include <stdbool.h>
+#include <stdint.h>
+
 #include <pbio/button.h>
 #include <pbio/error.h>
 

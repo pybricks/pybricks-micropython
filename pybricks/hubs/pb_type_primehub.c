@@ -9,14 +9,15 @@
 #error "PYBRICKS_PY_COMMON_LIGHT_MATRIX and PYBRICKS_PY_PARAMETERS_BUTTON must be enabled."
 #endif
 
-#include <pbsys/light.h>
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
 #include <pbio/util.h>
 
+#include <pbsys/light.h>
+
 #include "py/runtime.h"
 #include "py/obj.h"
-
-#include <pbio/button.h>
 
 #include <pybricks/util_mp/pb_obj_helper.h>
 #include <pybricks/util_mp/pb_kwarg_helper.h>

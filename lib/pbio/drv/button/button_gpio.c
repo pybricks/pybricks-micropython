@@ -7,6 +7,7 @@
 
 #include <stddef.h>
 
+#include <pbdrv/button.h>
 #include <pbdrv/gpio.h>
 #include <pbio/button.h>
 #include <pbio/config.h>

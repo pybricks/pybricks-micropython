@@ -5,8 +5,10 @@
 
 #if PYBRICKS_PY_PUPDEVICES
 
-#include <pbio/button.h>
+#include <lego/device.h>
+
 #include <pbio/dcmotor.h>
+#include <pbio/error.h>
 
 #include "py/mphal.h"
 

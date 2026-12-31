@@ -8,6 +8,8 @@
 
 #if PYBRICKS_PY_PARAMETERS_BUTTON
 
+#include <pbio/button.h>
+
 #include "py/mpconfig.h"
 #include "py/obj.h"
 

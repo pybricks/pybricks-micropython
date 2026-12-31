@@ -8,6 +8,8 @@
 
 #if PBDRV_CONFIG_BUTTON_GPIO
 
+#include <stdbool.h>
+
 #include <pbdrv/gpio.h>
 #include <pbio/button.h>
 

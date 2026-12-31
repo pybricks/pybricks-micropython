@@ -3,6 +3,8 @@
 
 // Draws the user interface on the EV3 display.
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -14,13 +16,16 @@
 #include <pbsys/main.h>
 
 #include <pbdrv/bluetooth.h>
+#include <pbdrv/button.h>
 #include <pbdrv/display.h>
 #include <pbdrv/hardware.h>
 
 #include <pbio/busy_count.h>
 #include <pbio/button.h>
+#include <pbio/error.h>
 #include <pbio/image.h>
 #include <pbio/light_animation.h>
+#include <pbio/protocol.h>
 #include <pbio/version.h>
 
 #include "pbio_version_hash.h"

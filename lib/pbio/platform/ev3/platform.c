@@ -37,6 +37,8 @@
 */
 
 #include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
 #include <string.h>
 
 #include <tiam1808/armv5/am1808/edma_event.h>
@@ -62,8 +64,10 @@
 #include <pbio/port.h>
 #include <pbio/button.h>
 
+#include <pbdrv/button.h>
 #include <pbdrv/cache.h>
 #include <pbdrv/compiler.h>
+#include <pbdrv/gpio.h>
 #include <pbdrv/hardware.h>
 #include <pbdrv/reset.h>
 

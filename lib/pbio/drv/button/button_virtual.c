@@ -7,6 +7,8 @@
 
 #include <stddef.h>
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
 
 #include "../rproc/rproc_virtual.h"

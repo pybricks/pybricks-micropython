@@ -9,7 +9,7 @@
 
 #include <pbdrv/stack.h>
 
-#include <pbio/button.h>
+#include <pbio/error.h>
 #include <pbio/main.h>
 #include <pbio/os.h>
 #include <pbio/util.h>

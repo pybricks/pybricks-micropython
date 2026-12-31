@@ -10,7 +10,6 @@
 
 #include <stdint.h>
 
-#include <pbio/button.h>
 #include <pbio/color.h>
 #include <pbio/light.h>
 

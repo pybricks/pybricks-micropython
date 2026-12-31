@@ -4,6 +4,10 @@
 #include "py/mpconfig.h"
 
 #if PYBRICKS_PY_HUBS && PYBRICKS_HUB_EV3BRICK
+
+#include <pbdrv/button.h>
+
+#include <pbio/button.h>
 #include <pbio/util.h>
 
 #include <pbsys/light.h>

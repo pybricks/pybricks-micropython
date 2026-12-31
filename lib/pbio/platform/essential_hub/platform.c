@@ -2,14 +2,17 @@
 // Copyright (c) 2019-2023 The Pybricks Authors
 
 #include <stdbool.h>
+#include <stdint.h>
 
 #include <btstack_chipset_cc256x.h>
 #undef UNUSED
 #include <stm32f4xx_hal.h>
 
 #include <pbdrv/clock.h>
+#include <pbdrv/gpio.h>
 #include "pbio/light_matrix.h"
 #include "pbio/version.h"
+#include <pbio/button.h>
 #include <pbio/port.h>
 
 #include "../../drv/adc/adc_stm32_hal.h"

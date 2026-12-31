@@ -12,8 +12,11 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#include <pbio/button.h>
+#include <pbdrv/button.h>
+
+#include <pbio/error.h>
 #include <pbio/os.h>
+#include <pbio/protocol.h>
 #include <pbsys/main.h>
 #include <pbsys/status.h>
 

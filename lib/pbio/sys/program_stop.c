@@ -8,8 +8,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
 #include <pbio/main.h>
+#include <pbio/protocol.h>
 
 #include <pbsys/main.h>
 #include <pbsys/status.h>

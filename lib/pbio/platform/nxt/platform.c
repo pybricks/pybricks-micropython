@@ -9,10 +9,10 @@
 #include <string.h>
 
 #include <pbdrv/config.h>
+#include <pbdrv/gpio.h>
 
 #include <umm_malloc.h>
 
-#include <pbio/button.h>
 #include <pbio/main.h>
 #include <pbio/os.h>
 #include <pbio/port.h>

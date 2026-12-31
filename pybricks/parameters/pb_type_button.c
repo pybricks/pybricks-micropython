@@ -7,6 +7,8 @@
 
 #if PYBRICKS_PY_PARAMETERS_BUTTON
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
 
 #include "py/obj.h"

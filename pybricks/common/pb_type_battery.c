@@ -8,7 +8,6 @@
 #include <pbdrv/battery.h>
 
 #include <pbio/battery.h>
-#include <pbio/button.h>
 
 #include "py/obj.h"
 

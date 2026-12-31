@@ -5,8 +5,9 @@
 
 #if PBDRV_CONFIG_BUTTON_NXT
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
-#include <pbio/error.h>
 
 #include "../rproc/rproc_nxt.h"
 

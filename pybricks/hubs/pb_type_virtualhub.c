@@ -5,6 +5,8 @@
 
 #if PYBRICKS_PY_HUBS && PYBRICKS_HUB_VIRTUALHUB
 
+#include <pbdrv/button.h>
+
 #include <pbio/button.h>
 #include <pbsys/light.h>
 
@@ -15,9 +17,6 @@
 #include <pybricks/util_mp/pb_obj_helper.h>
 #include <pybricks/util_mp/pb_kwarg_helper.h>
 #include <pybricks/util_pb/pb_error.h>
-
-#include <pybricks/common.h>
-#include <pybricks/hubs.h>
 
 #include <pybricks/common.h>
 #include <pybricks/hubs.h>

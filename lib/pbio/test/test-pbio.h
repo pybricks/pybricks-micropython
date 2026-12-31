@@ -4,10 +4,10 @@
 #ifndef _TEST_PBIO_H_
 #define _TEST_PBIO_H_
 
+#include <stdbool.h>
 #include <stdint.h>
 
 
-#include <pbio/button.h>
 #include <pbio/int_math.h>
 #include <pbio/main.h>
 #include <pbio/os.h>

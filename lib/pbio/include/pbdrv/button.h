@@ -9,14 +9,9 @@
 #ifndef _PBDRV_BUTTON_H_
 #define _PBDRV_BUTTON_H_
 
-#include <stdint.h>
-
 #include <pbdrv/config.h>
 
 #include <pbio/button.h>
-#include <pbio/config.h>
-#include <pbio/error.h>
-#include <pbio/port.h>
 
 #if PBDRV_CONFIG_BUTTON
 

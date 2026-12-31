@@ -7,6 +7,8 @@
 // below, the menu shows only the tab icons with one label below. Entered tabs
 // and overlays use the whole area below the status bar, without a box around.
 
+#include <stdbool.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -18,11 +20,14 @@
 #include <pbsys/main.h>
 
 #include <pbdrv/bluetooth.h>
+#include <pbdrv/button.h>
 #include <pbdrv/display.h>
 
 #include <pbio/busy_count.h>
 #include <pbio/button.h>
+#include <pbio/error.h>
 #include <pbio/image.h>
+#include <pbio/protocol.h>
 #include <pbio/version.h>
 
 #include "pbio_version_hash.h"

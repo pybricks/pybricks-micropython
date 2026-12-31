@@ -13,8 +13,11 @@
 #include <stdint.h>
 
 #include <pbdrv/bluetooth.h>
-#include <pbio/bluetooth.h>
+#include <pbdrv/button.h>
 #include <pbdrv/led.h>
+#include <pbio/bluetooth.h>
+#include <pbio/error.h>
+#include <pbio/protocol.h>
 #include <pbio/serial.h>
 
 #include <pbio/button.h>

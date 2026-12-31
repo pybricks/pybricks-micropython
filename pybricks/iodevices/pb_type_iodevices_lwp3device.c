@@ -14,8 +14,8 @@
 #include <pbdrv/bluetooth.h>
 #include <pbio/bluetooth.h>
 
-#include <pbio/button.h>
 #include <pbio/color.h>
+#include <pbio/color_map.h>
 #include <pbio/int_math.h>
 #include <pbio/error.h>
 #include <pbio/util.h>

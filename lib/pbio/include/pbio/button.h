@@ -11,9 +11,6 @@
 #ifndef _PBIO_BUTTON_H_
 #define _PBIO_BUTTON_H_
 
-#include <pbio/error.h>
-#include <pbio/port.h>
-
 /** The number of buttons. */
 #define PBIO_BUTTON_NUM_BUTTONS 9
 
@@ -99,9 +96,6 @@ typedef enum _pbio_button_flags_t {
                                       */
 
 } pbio_button_flags_t;
-
-// include for pbdrv_button_get_pressed needs to be called after pbio_button_flags_t is defined
-#include <pbdrv/button.h>
 
 #endif // _PBIO_BUTTON_H_
 
