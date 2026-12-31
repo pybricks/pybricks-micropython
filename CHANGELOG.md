@@ -6,6 +6,8 @@
 
 ### Fixed
 - Fixed `int()` raising `ValueError` for very small negative floats ([support#2905]).
+- Fixed `pybricks.ev3devices.GyroSensor.calibrate()` returning before the sensor
+  is ready, so that using the sensor right after it raised an `OSError`.
 
 [support#2905]: https://github.com/pybricks/support/issues/2905
 
