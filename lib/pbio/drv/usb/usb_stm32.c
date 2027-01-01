@@ -10,6 +10,8 @@
 #include <string.h>
 #include <stdbool.h>
 
+#include "pbio_os_config.h"
+
 #include STM32_HAL_H
 #include STM32_HAL_PCD_EX_H
 #include <usbd_core.h>
@@ -296,10 +298,74 @@ USBD_Pybricks_ItfTypeDef USBD_Pybricks_fops = {
     .SetControlLineState = Pybricks_Itf_SetControlLineState,
 };
 
+#if defined(STM32F4)
+
+/**
+ * Checks if the hardware is still sending a message.
+ *
+ * @param [in]  ep      The IN endpoint registers.
+ * @return              False if there is nothing to send, including when the
+ *                      bus was reset or USB was unplugged, otherwise true.
+ */
+static bool pbdrv_usb_stm32_is_sending(USB_OTG_INEndpointTypeDef *ep) {
+    return transmitting && vbus_active && (ep->DIEPCTL & USB_OTG_DIEPCTL_EPENA);
+}
+
+pbio_error_t pbdrv_usb_tx_reset(pbio_os_state_t *state) {
+
+    const uint32_t ep_num = USBD_PYBRICKS_IN_EP & 0xF;
+    USB_OTG_GlobalTypeDef *USBx = hpcd.Instance;
+    USB_OTG_INEndpointTypeDef *ep = USBx_INEP(ep_num);
+    pbio_os_irq_flags_t irq_flags;
+
+    PBIO_OS_ASYNC_BEGIN(state);
+
+    // If the host is not reading, the old message is still in the hardware and
+    // has to be removed before sending the next one. This is the "IN endpoint
+    // disable" sequence from the reference manual.
+
+    irq_flags = pbio_os_hook_disable_irq();
+    if (transmitting) {
+        // Keep the interrupt handler from adding more data or an empty packet.
+        USBx_DEVICE->DIEPEMPMSK &= ~(1 << ep_num);
+        husbd.ep_in[ep_num].total_length = 0;
+    }
+    if (pbdrv_usb_stm32_is_sending(ep)) {
+        // The message may be completed between reading and writing the register.
+        // Writing EPENA back could start it again.
+        ep->DIEPCTL = (ep->DIEPCTL & ~USB_OTG_DIEPCTL_EPENA) | USB_OTG_DIEPCTL_SNAK;
+    }
+    pbio_os_hook_enable_irq(irq_flags);
+
+    PBIO_OS_AWAIT_UNTIL(state, (ep->DIEPINT & USB_OTG_DIEPINT_INEPNE) || !pbdrv_usb_stm32_is_sending(ep));
+
+    irq_flags = pbio_os_hook_disable_irq();
+    if (pbdrv_usb_stm32_is_sending(ep)) {
+        ep->DIEPCTL |= USB_OTG_DIEPCTL_EPDIS | USB_OTG_DIEPCTL_SNAK;
+    }
+    pbio_os_hook_enable_irq(irq_flags);
+
+    PBIO_OS_AWAIT_WHILE(state, pbdrv_usb_stm32_is_sending(ep));
+
+    // If the message was completed after all, there is nothing to flush.
+    if (transmitting && vbus_active) {
+        USBx->GRSTCTL = USB_OTG_GRSTCTL_TXFFLSH | (ep_num << USB_OTG_GRSTCTL_TXFNUM_Pos);
+        PBIO_OS_AWAIT_WHILE(state, USBx->GRSTCTL & USB_OTG_GRSTCTL_TXFFLSH);
+    }
+
+    pbdrv_usb_stm32_reset_tx_state();
+
+    PBIO_OS_ASYNC_END(PBIO_SUCCESS);
+}
+
+#else // defined(STM32F4)
+
 pbio_error_t pbdrv_usb_tx_reset(pbio_os_state_t *state) {
     pbdrv_usb_stm32_reset_tx_state();
     return PBIO_SUCCESS;
 }
+
+#endif // defined(STM32F4)
 
 pbio_error_t pbdrv_usb_tx_message(pbio_os_state_t *state, const uint8_t *data, uint32_t size) {
 
