@@ -13,7 +13,6 @@
 #include <stdint.h>
 
 #include <pbdrv/bluetooth.h>
-#include <pbdrv/button.h>
 #include <pbdrv/led.h>
 #include <pbio/bluetooth.h>
 #include <pbio/error.h>
@@ -278,7 +277,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state) {
             if (pbsys_status_test(PBIO_PYBRICKS_STATUS_SHUTDOWN_REQUEST)) {
                 return PBIO_ERROR_CANCELED;
             }
-            pbdrv_button_get_pressed();
+            pbio_button_get_pressed();
         }));
 
         DEBUG_PRINT("Start waiting for input.\n");
@@ -301,7 +300,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state) {
             }
 
             // Wait condition: button pressed, program start requested, or connection change.
-            pbdrv_button_get_pressed() || pbsys_main_program_start_is_requested() || pbsys_hmi_handle_connection_change;
+            pbio_button_get_pressed() || pbsys_main_program_start_is_requested() || pbsys_hmi_handle_connection_change;
         }));
 
         // On setting or closing a connection, start from a clean slate:
@@ -322,7 +321,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state) {
 
         #if PBSYS_CONFIG_HMI_PUP_BLUETOOTH_BUTTON
         // Handle Bluetooth button press.
-        if (pbdrv_button_get_pressed() & PBSYS_CONFIG_HMI_PUP_BLUETOOTH_BUTTON) {
+        if (pbio_button_get_pressed() & PBSYS_CONFIG_HMI_PUP_BLUETOOTH_BUTTON) {
 
             should_advertise = false;
 
@@ -355,19 +354,19 @@ static pbio_error_t run_ui(pbio_os_state_t *state) {
 
         #if PBSYS_CONFIG_HMI_PUP_LEFT_RIGHT_ENABLE
         // On right, increment slot when possible, then start waiting on new inputs.
-        if (pbdrv_button_get_pressed() & PBIO_BUTTON_RIGHT) {
+        if (pbio_button_get_pressed() & PBIO_BUTTON_RIGHT) {
             pbsys_status_increment_selected_slot(true);
             continue;
         }
         // On left, decrement slot when possible, then start waiting on new inputs.
-        if (pbdrv_button_get_pressed() & PBIO_BUTTON_LEFT) {
+        if (pbio_button_get_pressed() & PBIO_BUTTON_LEFT) {
             pbsys_status_increment_selected_slot(false);
             continue;
         }
         #endif // PBSYS_CONFIG_HMI_PUP_LEFT_RIGHT_ENABLE
 
         // On center, attempt to start program.
-        if (pbdrv_button_get_pressed() & PBIO_BUTTON_CENTER) {
+        if (pbio_button_get_pressed() & PBIO_BUTTON_CENTER) {
             pbio_error_t err = pbsys_main_program_request_start(pbsys_status_get_selected_slot(), PBSYS_MAIN_PROGRAM_START_REQUEST_TYPE_HUB_UI);
             if (err == PBIO_SUCCESS) {
                 DEBUG_PRINT("Start program with button\n");
@@ -388,7 +387,7 @@ static pbio_error_t run_ui(pbio_os_state_t *state) {
         if (pbsys_status_test(PBIO_PYBRICKS_STATUS_SHUTDOWN_REQUEST)) {
             return PBIO_ERROR_CANCELED;
         }
-        pbdrv_button_get_pressed();
+        pbio_button_get_pressed();
     }));
 
     // Stop advertising if we are still doing so.

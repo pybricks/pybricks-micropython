@@ -18,6 +18,8 @@
  * Button flags.
  */
 typedef enum _pbio_button_flags_t {
+    // NB: the values are part of the protocol, so don't change the values!
+
     PBIO_BUTTON_LEFT_DOWN  = 1 << 1, /**< | Device               | Button
                                       *   |----------------------|---------------
                                       *   | Powered UP hub       | *invalid*
@@ -96,6 +98,8 @@ typedef enum _pbio_button_flags_t {
                                       */
 
 } pbio_button_flags_t;
+
+pbio_button_flags_t pbio_button_get_pressed(void);
 
 #endif // _PBIO_BUTTON_H_
 

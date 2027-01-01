@@ -212,6 +212,7 @@ PBIO_SRC_C = $(addprefix lib/pbio/,\
 	src/battery.c \
 	src/bluetooth.c \
 	src/busy_count.c \
+	src/button.c \
 	src/cobs.c \
 	src/color/color_map.c \
 	src/color/conversion.c \

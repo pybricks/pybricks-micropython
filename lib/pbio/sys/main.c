@@ -22,6 +22,7 @@
 #include <pbsys/main.h>
 #include <pbsys/program_stop.h>
 #include <pbsys/status.h>
+#include <pbsys/telemetry.h>
 
 #include "program_stop.h"
 #include "storage.h"
@@ -146,6 +147,9 @@ void pbsys_main(void) {
     // Now lower-level processes may shutdown and/or power off.
     pbio_deinit();
     pbdrv_deinit();
+
+    // Don't wait below for buttons that are pressed by the host.
+    pbsys_telemetry_release_buttons();
 
     // The power could be held on due to someone pressing the center button
     // so we have this loop to keep handling events to drive processes that

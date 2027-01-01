@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+### Added
+- Added telemetry command to press the hub buttons from a host.
+
+### Changed
+- Changed protocol to Pybricks Profile v1.8.0.
+
 ### Fixed
 - Fixed `f`, `F` and `+` looking bold in `Font.LIBERATIONSANS_14`, which is also
   used in the EV3 and NXT menus.

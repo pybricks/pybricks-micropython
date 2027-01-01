@@ -9,6 +9,7 @@
 
 #include <pbdrv/compiler.h>
 
+#include <pbio/button.h>
 #include <pbio/protocol.h>
 
 #include <pbsys/config.h>
@@ -106,6 +107,26 @@ typedef enum {
      * implicit via the mode byte of subsequent telemetry data.
      */
     PBSYS_TELEMETRY_COMMAND_SET_MODE = 1,
+    /**
+     * Sets which buttons of the hub are pressed, as if done by hand.
+     *
+     * They are combined with the buttons that are really pressed. Buttons stay
+     * pressed until this command is sent again without them, until any host or
+     * gamepad connects or disconnects, or until the hub turns off. Works at any
+     * telemetry level.
+     *
+     * The hub checks the buttons only every now and then, so keep them pressed
+     * for at least 100 ms.
+     *
+     * @since Pybricks Profile v1.8.0
+     *
+     * Payload: all pressed buttons (16-bit le ::pbio_button_flags_t).
+     *
+     * Errors:
+     * - ::PBIO_PYBRICKS_ERROR_VALUE_NOT_ALLOWED if the payload has the wrong
+     *   size or contains a button that the hub does not have.
+     */
+    PBSYS_TELEMETRY_COMMAND_SET_BUTTONS = 2,
 } pbsys_telemetry_command_t;
 
 #if PBSYS_CONFIG_TELEMETRY
@@ -113,6 +134,10 @@ typedef enum {
 uint32_t pbsys_telemetry_get_data(uint8_t *data, uint32_t max_size);
 
 uint32_t pbsys_telemetry_get_max_payload_size(void);
+
+pbio_button_flags_t pbsys_telemetry_get_pressed_buttons(void);
+
+void pbsys_telemetry_release_buttons(void);
 
 pbio_pybricks_error_t pbsys_telemetry_write_data(const uint8_t *data, uint32_t size);
 
@@ -124,6 +149,13 @@ static inline uint32_t pbsys_telemetry_get_data(uint8_t *data, uint32_t max_size
 
 static inline uint32_t pbsys_telemetry_get_max_payload_size(void) {
     return 0;
+}
+
+static inline pbio_button_flags_t pbsys_telemetry_get_pressed_buttons(void) {
+    return 0;
+}
+
+static inline void pbsys_telemetry_release_buttons(void) {
 }
 
 static inline pbio_pybricks_error_t pbsys_telemetry_write_data(const uint8_t *data, uint32_t size) {

@@ -8,8 +8,6 @@
 #include <stdbool.h>
 #include <stddef.h>
 
-#include <pbdrv/button.h>
-
 #include <pbio/button.h>
 #include <pbio/main.h>
 #include <pbio/protocol.h>
@@ -60,7 +58,7 @@ void pbsys_program_stop_set_buttons(pbio_button_flags_t buttons) {
  */
 void pbsys_program_stop_poll(void) {
 
-    pbio_button_flags_t btn = pbdrv_button_get_pressed();
+    pbio_button_flags_t btn = pbio_button_get_pressed();
 
     if (btn & PBSYS_CONFIG_HMI_STOP_BUTTON) {
         pbsys_status_set(PBIO_PYBRICKS_STATUS_POWER_BUTTON_PRESSED);

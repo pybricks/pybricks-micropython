@@ -5,8 +5,6 @@
 
 #if PYBRICKS_PY_HUBS && PYBRICKS_HUB_EV3BRICK
 
-#include <pbdrv/button.h>
-
 #include <pbio/button.h>
 #include <pbio/util.h>
 
@@ -29,7 +27,7 @@ typedef struct _hubs_EV3Brick_obj_t {
 } hubs_EV3Brick_obj_t;
 
 static mp_obj_t pb_type_ev3brick_button_pressed(mp_obj_t parent_obj) {
-    pbio_button_flags_t flags = pbdrv_button_get_pressed();
+    pbio_button_flags_t flags = pbio_button_get_pressed();
     mp_obj_t pressed[6];
     size_t num = 0;
     if (flags & PBIO_BUTTON_LEFT) {

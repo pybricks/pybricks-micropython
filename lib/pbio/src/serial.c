@@ -25,6 +25,7 @@
 #include <pbsys/config.h>
 #include <pbsys/host.h>
 #include <pbsys/status.h>
+#include <pbsys/telemetry.h>
 
 /** Number of header bytes before the value in a read reply. */
 #define PBIO_SERIAL_READ_REPLY_HEADER_SIZE 3
@@ -303,6 +304,11 @@ static void pbio_serial_handle_data_in(pbio_serial_connection_t *con) {
                     pbio_set_uint32_le(&con->command_response_buf[PBIO_SERIAL_TAG_SIZE],
                         pbsys_handle_command(&msg[PBIO_SERIAL_TAG_SIZE], msg_size - PBIO_SERIAL_TAG_SIZE));
                     con->command_response_pending = true;
+                    // This command may have been waiting while the host closed
+                    // the port. Then it can't release the buttons any more.
+                    if (!con->port_open) {
+                        pbsys_telemetry_release_buttons();
+                    }
                     pbio_os_request_poll();
                 } else if (msg_size >= 3 && msg_type == PBIO_PYBRICKS_OUT_EP_MSG_READ) {
                     // A read request payload is [service, char_id_lo, char_id_hi].

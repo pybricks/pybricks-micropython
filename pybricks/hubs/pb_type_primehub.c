@@ -9,8 +9,6 @@
 #error "PYBRICKS_PY_COMMON_LIGHT_MATRIX and PYBRICKS_PY_PARAMETERS_BUTTON must be enabled."
 #endif
 
-#include <pbdrv/button.h>
-
 #include <pbio/button.h>
 #include <pbio/util.h>
 
@@ -44,7 +42,7 @@ typedef struct _hubs_PrimeHub_obj_t {
 } hubs_PrimeHub_obj_t;
 
 static mp_obj_t pb_type_primehub_button_pressed(mp_obj_t parent_obj) {
-    pbio_button_flags_t flags = pbdrv_button_get_pressed();
+    pbio_button_flags_t flags = pbio_button_get_pressed();
     mp_obj_t pressed[4];
     size_t num = 0;
     if (flags & PBIO_BUTTON_LEFT) {

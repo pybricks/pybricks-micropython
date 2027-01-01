@@ -7,8 +7,6 @@
 
 #if PYBRICKS_PY_PARAMETERS_BUTTON
 
-#include <pbdrv/button.h>
-
 #include <pbio/button.h>
 
 #include "py/obj.h"
@@ -156,7 +154,7 @@ pbio_button_flags_t pb_type_button_get_button_flag(mp_obj_t obj) {
  * Common button pressed function for single button hubs.
  */
 mp_obj_t pb_type_button_pressed_hub_single_button(mp_obj_t parent_obj) {
-    pbio_button_flags_t flags = pbdrv_button_get_pressed();
+    pbio_button_flags_t flags = pbio_button_get_pressed();
     mp_obj_t buttons[] = { pb_type_button_new(MP_QSTR_CENTER) };
 
     #if MICROPY_PY_BUILTINS_SET

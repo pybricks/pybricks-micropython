@@ -15,7 +15,6 @@
 #include "py/runtime.h"
 #include "py/stream.h"
 
-#include <pbdrv/button.h>
 #include <pbdrv/clock.h>
 
 #include <pbio/button.h>
@@ -272,7 +271,7 @@ static pbio_button_flags_t pb_module_tools_hub_menu_wait_for_press(bool press) {
     pb_module_tools_assert_blocking();
 
     pbio_button_flags_t btn;
-    while ((bool)(btn = pbdrv_button_get_pressed()) == !press) {
+    while ((bool)(btn = pbio_button_get_pressed()) == !press) {
         mp_event_wait_indefinite();
     }
     return btn;
