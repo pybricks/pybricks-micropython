@@ -9,6 +9,8 @@
   used in the EV3 and NXT menus.
 - Fixed a buffer overflow in `hub.buttons.pressed()` on EV3 when all buttons are
   pressed.
+- Fixed USB replies arriving too late on SPIKE Essential Hub and older SPIKE
+  Prime Hubs after an app did not read for a while.
 - Fixed `int()` raising `ValueError` for very small negative floats ([support#2905]).
 
 [support#2905]: https://github.com/pybricks/support/issues/2905
