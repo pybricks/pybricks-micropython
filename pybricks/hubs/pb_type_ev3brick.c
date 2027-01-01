@@ -30,7 +30,7 @@ typedef struct _hubs_EV3Brick_obj_t {
 
 static mp_obj_t pb_type_ev3brick_button_pressed(mp_obj_t parent_obj) {
     pbio_button_flags_t flags = pbdrv_button_get_pressed();
-    mp_obj_t pressed[5];
+    mp_obj_t pressed[6];
     size_t num = 0;
     if (flags & PBIO_BUTTON_LEFT) {
         pressed[num++] = pb_type_button_new(MP_QSTR_LEFT);

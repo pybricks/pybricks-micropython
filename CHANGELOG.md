@@ -7,6 +7,8 @@
 ### Fixed
 - Fixed `f`, `F` and `+` looking bold in `Font.LIBERATIONSANS_14`, which is also
   used in the EV3 and NXT menus.
+- Fixed a buffer overflow in `hub.buttons.pressed()` on EV3 when all buttons are
+  pressed.
 - Fixed `int()` raising `ValueError` for very small negative floats ([support#2905]).
 
 [support#2905]: https://github.com/pybricks/support/issues/2905
