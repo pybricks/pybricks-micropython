@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### Changed
+- The battery icon on EV3 and NXT now depends on the type of battery, and no
+  longer shows an almost empty rechargeable battery as half full.
+
 ### Fixed
 - Fixed `f`, `F` and `+` looking bold in `Font.LIBERATIONSANS_14`, which is also
   used in the EV3 and NXT menus.

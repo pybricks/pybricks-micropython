@@ -16,6 +16,7 @@
 
 #include <stdint.h>
 
+#include <pbdrv/battery.h>
 #include <pbio/config.h>
 #include <pbio/error.h>
 
@@ -33,6 +34,7 @@ int32_t pbio_battery_get_average_voltage(void);
 int32_t pbio_battery_get_duty_from_voltage(int32_t voltage);
 int32_t pbio_battery_get_voltage_from_duty(int32_t duty);
 int32_t pbio_battery_get_voltage_from_duty_pct(int32_t duty);
+int32_t pbio_battery_get_charge_from_voltage(int32_t voltage, pbdrv_battery_type_t type);
 
 #else // PBIO_CONFIG_BATTERY
 
@@ -52,6 +54,10 @@ static inline int32_t pbio_battery_get_voltage_from_duty(int32_t duty) {
 }
 
 static inline int32_t pbio_battery_get_voltage_from_duty_pct(int32_t duty) {
+    return 0;
+}
+
+static inline int32_t pbio_battery_get_charge_from_voltage(int32_t voltage, pbdrv_battery_type_t type) {
     return 0;
 }
 

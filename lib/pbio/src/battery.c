@@ -9,11 +9,13 @@
 #if PBIO_CONFIG_BATTERY
 
 #include <inttypes.h>
+#include <stddef.h>
 
 #include <pbdrv/battery.h>
 #include <pbio/battery.h>
 #include <pbio/int_math.h>
 #include <pbio/os.h>
+#include <pbio/util.h>
 
 // Slow moving average battery voltage.
 static int32_t battery_voltage_avg_scaled;
@@ -71,6 +73,52 @@ int32_t pbio_battery_get_voltage_from_duty(int32_t duty) {
 int32_t pbio_battery_get_voltage_from_duty_pct(int32_t duty) {
     duty = pbio_int_math_clamp(duty, 100);
     return duty * (battery_voltage_avg_scaled / SCALE) / 100;
+}
+
+// Measured with one LEGO EV3 rechargeable battery (two Li-ion cells), with
+// motors off (about 0.14 A). 0% is where the low battery warning starts. This is
+// also used for the NXT rechargeable battery, which was not measured.
+static const pbio_int_math_point_t pbio_battery_charge_liion[] = {
+    { 6800, 0 },
+    { 6960, 15 },
+    { 7060, 25 },
+    { 7160, 40 },
+    { 7260, 50 },
+    { 7420, 60 },
+    { 7650, 70 },
+    { 8020, 90 },
+    { 8200, 100 },
+};
+
+// Six AA cells. This is not measured, just a straight line from where the low
+// battery warning starts to 1.5 V per cell. We can't tell which kind of cells
+// are used and the curve is different for alkaline and NiMH.
+static const pbio_int_math_point_t pbio_battery_charge_aa[] = {
+    { 5400, 0 },
+    { 9000, 100 },
+};
+
+/**
+ * Estimates how much charge is left in the battery.
+ *
+ * This is only a rough estimate, since batteries differ. The voltage drops
+ * under load, so the result is too low while motors are running. It is likely
+ * too high while charging.
+ *
+ * @param [in]  voltage     The battery voltage in mV.
+ * @param [in]  type        The type of battery.
+ * @return                  The remaining charge as percentage (0 to 100).
+ */
+int32_t pbio_battery_get_charge_from_voltage(int32_t voltage, pbdrv_battery_type_t type) {
+    const pbio_int_math_point_t *points = pbio_battery_charge_aa;
+    size_t len = PBIO_ARRAY_SIZE(pbio_battery_charge_aa);
+
+    if (type == PBDRV_BATTERY_TYPE_LIION) {
+        points = pbio_battery_charge_liion;
+        len = PBIO_ARRAY_SIZE(pbio_battery_charge_liion);
+    }
+
+    return pbio_int_math_interpolate(points, len, voltage);
 }
 
 static pbio_os_process_t pbio_battery_process;
