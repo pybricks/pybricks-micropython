@@ -116,12 +116,14 @@ static pbio_error_t calibration_thread(pbio_os_state_t *state, mp_obj_t parent_o
         return err;
     }
 
-    // Port will go through the DCM now. This is a brief, fixed duration where
-    // we can't get the state.
-    PBIO_OS_AWAIT_MS(state, &self->timer, 300);
-
-    // The sensor initially comes back in mode 0, so this waits for synchronization.
-    PBIO_OS_AWAIT(state, &unused, pbio_port_lump_is_ready(lump));
+    // The sensor restarts when it no longer gets messages from us, and then
+    // synchronizes again. This takes about 4 seconds. There appears to be no
+    // device during part of that time, so keep waiting on errors too.
+    pbio_os_timer_set(&self->timer, 10000);
+    PBIO_OS_AWAIT_UNTIL(state, (err = pbio_port_lump_is_ready(lump)) == PBIO_SUCCESS || pbio_os_timer_is_expired(&self->timer));
+    if (err != PBIO_SUCCESS) {
+        return PBIO_ERROR_NO_DEV;
+    }
 
     // The gyro sensor isn't too happy to get a mode change right away, so
     // wait briefly.
@@ -129,7 +131,23 @@ static pbio_error_t calibration_thread(pbio_os_state_t *state, mp_obj_t parent_o
 
     // Now change to gyro and angle mode and wait until ready.
     err = pbio_port_lump_set_mode(lump, LEGO_DEVICE_MODE_EV3_GYRO_SENSOR__G_A);
-    PBIO_OS_AWAIT(state, &unused, pbio_port_lump_is_ready(lump));
+    if (err != PBIO_SUCCESS) {
+        return err;
+    }
+    PBIO_OS_AWAIT(state, &unused, err = pbio_port_lump_is_ready(lump));
+    if (err != PBIO_SUCCESS) {
+        return err;
+    }
+
+    // The sensor has restarted and measures the angle from 0 again, so the old
+    // offset is wrong. Set a new one to make the angle 0, as in __init__.
+    void *data;
+    err = pbio_port_lump_get_data(lump, LEGO_DEVICE_MODE_EV3_GYRO_SENSOR__G_A, &data);
+    if (err != PBIO_SUCCESS) {
+        return err;
+    }
+    int16_t angle = ((int16_t *)data)[0];
+    self->offset = self->direction == PBIO_DIRECTION_CLOCKWISE ? angle : -angle;
 
     PBIO_OS_ASYNC_END(PBIO_SUCCESS);
 }
